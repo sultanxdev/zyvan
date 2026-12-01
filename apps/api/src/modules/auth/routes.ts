@@ -10,6 +10,13 @@ import { authenticate } from '../../middleware/authenticate';
 
 const router = Router();
 
+function forwardSessionCookies(res: Response, cookies?: string[]): void {
+  if (!cookies || cookies.length === 0) return;
+  for (const cookie of cookies) {
+    res.append('Set-Cookie', cookie);
+  }
+}
+
 /**
  * POST /v1/auth/signup
  * Register a new user account.
@@ -17,7 +24,8 @@ const router = Router();
 router.post('/signup', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const parsed = SignupSchema.parse(req.body);
-    const session = await userService.signup(parsed);
+    const { setCookies, ...session } = await userService.signup(parsed);
+    forwardSessionCookies(res, setCookies);
     res.status(201).json({
       data: session,
       message: 'Account created successfully',
@@ -34,7 +42,8 @@ router.post('/signup', async (req: Request, res: Response, next: NextFunction): 
 router.post('/login', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const parsed = LoginSchema.parse(req.body);
-    const session = await userService.login(parsed);
+    const { setCookies, ...session } = await userService.login(parsed);
+    forwardSessionCookies(res, setCookies);
     res.json({
       data: session,
       message: 'Signed in successfully',
@@ -50,7 +59,8 @@ router.post('/login', async (req: Request, res: Response, next: NextFunction): P
  */
 router.post('/demo', async (_req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const session = await userService.demoLogin();
+    const { setCookies, ...session } = await userService.demoLogin();
+    forwardSessionCookies(res, setCookies);
     res.json({
       data: session,
       message: 'Demo signed in successfully',

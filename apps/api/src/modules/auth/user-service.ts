@@ -1,15 +1,14 @@
 // ─────────────────────────────────────────────────────────────
 // Zyvan API — User Authentication Service
-// Multi-tenant user signup, login, demo authentication, and session JWTs.
-// Uses Better Auth schema models (User, Account, Organization, Member).
+// Multi-tenant user signup, login, and demo authentication backed by
+// Better Auth sessions, scrypt credential accounts, and workspace onboarding.
 // ─────────────────────────────────────────────────────────────
 
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { v4 as uuidv4 } from 'uuid';
 import { getPrismaClient } from '@zyvan/db';
-import { generateApiKey, hashApiKey } from '@zyvan/crypto';
-import { API_KEY_SCOPES } from '@zyvan/validation';
+import { auth, ensureUserWorkspace, hashPassword, verifyPassword } from '@zyvan/auth';
 import type { SignupInput, LoginInput } from '@zyvan/validation';
 import { config } from '../../config';
 import { logger } from '../../lib/logger';
@@ -40,6 +39,8 @@ export interface AuthSessionResponse {
     keyPrefix: string;
     name: string;
   };
+  /** Internal Set-Cookie headers emitted by Better Auth; stripped before JSON response */
+  setCookies?: string[];
 }
 
 export interface UserTokenPayload {
@@ -49,10 +50,10 @@ export interface UserTokenPayload {
 }
 
 /**
- * Generate a signed JWT session token for a dashboard user.
+ * Generate a signed JWT token (retained for legacy API integrations/tests).
  */
 export function signUserToken(payload: UserTokenPayload): string {
-  const secret = config.jwtSecret || process.env.BETTER_AUTH_SECRET || 'zyvan_dev_jwt_secret_minimum_32_chars';
+  const secret = config.jwtSecret || config.betterAuthSecret;
   return jwt.sign(payload, secret, {
     expiresIn: '7d',
     issuer: 'zyvan-api',
@@ -60,28 +61,53 @@ export function signUserToken(payload: UserTokenPayload): string {
 }
 
 /**
- * Verify and decode a JWT session token.
+ * Verify and decode a JWT token.
  */
 export function verifyUserToken(token: string): UserTokenPayload | null {
   try {
-    const secret = config.jwtSecret || process.env.BETTER_AUTH_SECRET || 'zyvan_dev_jwt_secret_minimum_32_chars';
-    const decoded = jwt.verify(token, secret, {
+    const secret = config.jwtSecret || config.betterAuthSecret;
+    return jwt.verify(token, secret, {
       issuer: 'zyvan-api',
     }) as UserTokenPayload;
-    return decoded;
   } catch {
     return null;
   }
 }
 
+async function verifyCredentialPassword(storedHash: string, password: string): Promise<boolean> {
+  if (storedHash.startsWith('$2a$') || storedHash.startsWith('$2b$') || storedHash.startsWith('$2y$')) {
+    return bcrypt.compare(password, storedHash);
+  }
+  return verifyPassword({ hash: storedHash, password });
+}
+
+async function issueBetterAuthCookies(email: string, password: string): Promise<string[]> {
+  try {
+    const res = await auth.api.signInEmail({
+      body: { email: email.toLowerCase(), password },
+      asResponse: true,
+    });
+    const setCookies = (res.headers as unknown as { getSetCookie?: () => string[] }).getSetCookie?.();
+    if (Array.isArray(setCookies) && setCookies.length > 0) {
+      return setCookies;
+    }
+    const single = res.headers.get('set-cookie');
+    return single ? [single] : [];
+  } catch (err) {
+    logger.warn({ err, email }, 'Unable to mint Better Auth session cookie via internal API');
+    return [];
+  }
+}
+
 /**
- * Register a new user account with default organization, member, project, and API key.
+ * Register a new user account with Better Auth credential hash, workspace onboarding, and real HTTP-only cookies.
  */
 export async function signup(input: SignupInput): Promise<AuthSessionResponse> {
   const prisma = getPrismaClient();
+  const normalizedEmail = input.email.toLowerCase();
 
   const existing = await prisma.user.findUnique({
-    where: { email: input.email.toLowerCase() },
+    where: { email: normalizedEmail },
   });
 
   if (existing) {
@@ -91,137 +117,94 @@ export async function signup(input: SignupInput): Promise<AuthSessionResponse> {
     throw err;
   }
 
-  const passwordHash = await bcrypt.hash(input.password, 10);
-  const { key, prefix } = generateApiKey();
-  const pepper = config.apiKeyPepper || process.env.API_KEY_PEPPER || 'zyvan_dev_pepper';
-  const keyHash = hashApiKey(key, pepper);
-
+  const passwordHash = await hashPassword(input.password);
   const userId = uuidv4();
-  const orgId = uuidv4();
   const accountId = uuidv4();
 
-  const result = await prisma.$transaction(async (tx: any) => {
-    // 1. Create User
-    const user = await tx.user.create({
+  const user = await prisma.$transaction(async (tx: any) => {
+    const createdUser = await tx.user.create({
       data: {
         id: userId,
-        email: input.email.toLowerCase(),
+        email: normalizedEmail,
         name: input.name,
-        image: `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(input.email)}`,
+        image: `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(normalizedEmail)}`,
         emailVerified: true,
       },
     });
 
-    // 2. Create Credential Account for password auth
     await tx.account.create({
       data: {
         id: accountId,
         accountId: userId,
         providerId: 'credential',
-        userId: user.id,
+        userId: createdUser.id,
         password: passwordHash,
       },
     });
 
-    // 3. Create Default Organization
-    const organization = await tx.organization.create({
-      data: {
-        id: orgId,
-        name: `${input.name}'s Organization`,
-        slug: `${input.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString(36)}`,
-      },
-    });
-
-    // 4. Create Owner Membership
-    const member = await tx.member.create({
-      data: {
-        id: uuidv4(),
-        organizationId: organization.id,
-        userId: user.id,
-        role: 'owner',
-      },
-    });
-
-    // 5. Create Default Project
-    const project = await tx.project.create({
-      data: {
-        organizationId: organization.id,
-        name: `${input.name}'s Project`,
-        plan: 'scale',
-        status: 'active',
-      },
-    });
-
-    // 6. Initial Root API Key
-    const apiKey = await tx.apiKey.create({
-      data: {
-        organizationId: organization.id,
-        projectId: project.id,
-        keyHash,
-        keyPrefix: prefix,
-        name: 'Default Ingestion Key',
-        scopes: [...API_KEY_SCOPES],
-      },
-    });
-
-    return { user, organization, member, project, apiKey };
+    return createdUser;
   });
 
+  const onboarding = await ensureUserWorkspace({
+    userId: user.id,
+    name: input.name,
+    email: normalizedEmail,
+  });
+
+  const setCookies = await issueBetterAuthCookies(normalizedEmail, input.password);
   const token = signUserToken({
-    userId: result.user.id,
-    email: result.user.email,
-    projectId: result.project.id,
+    userId: user.id,
+    email: user.email,
+    projectId: onboarding.projectId,
   });
 
-  logger.info({ userId: result.user.id, organizationId: result.organization.id }, 'User registered successfully');
+  logger.info({ userId: user.id, organizationId: onboarding.organizationId }, 'User registered successfully');
 
   return {
     user: {
-      id: result.user.id,
-      email: result.user.email,
-      name: result.user.name,
-      avatar: result.user.image,
+      id: user.id,
+      email: user.email,
+      name: user.name,
+      avatar: user.image,
       role: 'owner',
-      createdAt: result.user.createdAt,
+      createdAt: user.createdAt,
     },
     token,
     organization: {
-      id: result.organization.id,
-      name: result.organization.name,
+      id: onboarding.organizationId,
+      name: onboarding.organizationName,
     },
     project: {
-      id: result.project.id,
-      name: result.project.name,
-      plan: result.project.plan,
-      status: result.project.status,
+      id: onboarding.projectId,
+      name: onboarding.projectName,
+      plan: 'developer',
+      status: 'active',
     },
-    apiKey: {
-      id: result.apiKey.id,
-      key,
-      keyPrefix: result.apiKey.keyPrefix,
-      name: result.apiKey.name,
-    },
+    apiKey: onboarding.defaultApiKey,
+    setCookies,
   };
 }
 
 /**
- * Authenticate an existing user with email and password.
+ * Authenticate an existing user with email and password, ensuring workspace readiness and Better Auth session cookies.
  */
 export async function login(input: LoginInput): Promise<AuthSessionResponse> {
   const prisma = getPrismaClient();
+  const normalizedEmail = input.email.toLowerCase();
 
   const user = await prisma.user.findUnique({
-    where: { email: input.email.toLowerCase() },
+    where: { email: normalizedEmail },
     include: {
       accounts: { where: { providerId: 'credential' } },
       members: {
         include: {
           organization: {
             include: {
-              projects: true,
+              projects: { orderBy: { createdAt: 'asc' } },
             },
           },
         },
+        orderBy: { createdAt: 'asc' },
       },
     },
   });
@@ -233,7 +216,7 @@ export async function login(input: LoginInput): Promise<AuthSessionResponse> {
     throw err;
   }
 
-  const validPassword = await bcrypt.compare(input.password, user.accounts[0].password);
+  const validPassword = await verifyCredentialPassword(user.accounts[0].password, input.password);
   if (!validPassword) {
     const err = new Error('Invalid email or password');
     (err as any).code = 'authentication_failed';
@@ -241,46 +224,34 @@ export async function login(input: LoginInput): Promise<AuthSessionResponse> {
     throw err;
   }
 
-  const primaryMember = user.members[0];
-  let organization = primaryMember?.organization;
-  let project = organization?.projects[0];
-
-  if (!organization) {
-    // Auto-create default organization if missing
-    organization = await prisma.organization.create({
-      data: {
-        id: uuidv4(),
-        name: `${user.name}'s Organization`,
-        slug: `${user.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}-${Date.now().toString(36)}`,
-      },
-      include: { projects: true },
-    });
-
-    await prisma.member.create({
-      data: {
-        id: uuidv4(),
-        organizationId: organization.id,
-        userId: user.id,
-        role: 'owner',
-      },
+  // Transparently upgrade legacy bcrypt passwords to Better Auth scrypt hash
+  if (user.accounts[0].password.startsWith('$2')) {
+    const scryptHash = await hashPassword(input.password);
+    await prisma.account.update({
+      where: { id: user.accounts[0].id },
+      data: { password: scryptHash },
     });
   }
 
-  if (!project) {
-    project = await prisma.project.create({
-      data: {
-        organizationId: organization.id,
-        name: `${user.name}'s Project`,
-        plan: 'scale',
-        status: 'active',
-      },
-    });
-  }
+  const onboarding = await ensureUserWorkspace({
+    userId: user.id,
+    name: user.name,
+    email: user.email,
+  });
 
+  const activeProject =
+    user.members[0]?.organization?.projects[0] || {
+      id: onboarding.projectId,
+      name: onboarding.projectName,
+      plan: 'developer',
+      status: 'active',
+    };
+
+  const setCookies = await issueBetterAuthCookies(normalizedEmail, input.password);
   const token = signUserToken({
     userId: user.id,
     email: user.email,
-    projectId: project.id,
+    projectId: activeProject.id,
   });
 
   return {
@@ -289,25 +260,26 @@ export async function login(input: LoginInput): Promise<AuthSessionResponse> {
       email: user.email,
       name: user.name,
       avatar: user.image,
-      role: primaryMember?.role || 'owner',
+      role: user.members[0]?.role || 'owner',
       createdAt: user.createdAt,
     },
     token,
     organization: {
-      id: organization.id,
-      name: organization.name,
+      id: onboarding.organizationId,
+      name: onboarding.organizationName,
     },
     project: {
-      id: project.id,
-      name: project.name,
-      plan: project.plan,
-      status: project.status,
+      id: activeProject.id,
+      name: activeProject.name,
+      plan: activeProject.plan,
+      status: activeProject.status,
     },
+    setCookies,
   };
 }
 
 /**
- * Instant demo login for portfolio reviewers and testing.
+ * Instant demo login for portfolio reviewers and local testing.
  */
 export async function demoLogin(): Promise<AuthSessionResponse> {
   const prisma = getPrismaClient();
@@ -344,10 +316,11 @@ export async function getCurrentUser(userId: string, currentProjectId?: string) 
         include: {
           organization: {
             include: {
-              projects: true,
+              projects: { orderBy: { createdAt: 'asc' } },
             },
           },
         },
+        orderBy: { createdAt: 'asc' },
       },
     },
   });
@@ -361,6 +334,7 @@ export async function getCurrentUser(userId: string, currentProjectId?: string) 
     name: m.organization.name,
     slug: m.organization.slug,
     role: m.role,
+    plan: m.organization.plan,
   }));
 
   const allProjects = user.members.flatMap((m) => m.organization.projects);
@@ -381,7 +355,9 @@ export async function getCurrentUser(userId: string, currentProjectId?: string) 
     organizations,
     projects: allProjects.map((p) => ({
       id: p.id,
+      organizationId: p.organizationId,
       name: p.name,
+      slug: p.slug,
       plan: p.plan,
       status: p.status,
     })),

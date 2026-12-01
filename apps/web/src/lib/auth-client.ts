@@ -1,16 +1,17 @@
 import { createAuthClient } from 'better-auth/react';
 import { organizationClient } from 'better-auth/client/plugins';
 
-const API_BASE_URL =
-  typeof window !== 'undefined'
-    ? process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000'
-    : process.env.BACKEND_API_URL || 'http://localhost:4000';
+function getAuthBaseUrl(): string {
+  if (typeof window !== 'undefined') {
+    return `${window.location.origin}/api/proxy/api/auth`;
+  }
+  const backendUrl = process.env.BACKEND_API_URL || 'http://localhost:4000';
+  return `${backendUrl.replace(/\/+$/, '')}/api/auth`;
+}
 
 export const authClient = createAuthClient({
-  baseURL: API_BASE_URL,
-  plugins: [
-    organizationClient(),
-  ],
+  baseURL: getAuthBaseUrl(),
+  plugins: [organizationClient()],
   fetchOptions: {
     credentials: 'include',
   },
