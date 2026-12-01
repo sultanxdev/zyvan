@@ -185,9 +185,9 @@ export default function LoginPage() {
                 <label className="text-xs font-semibold text-zinc-800 font-mono">
                   PASSWORD
                 </label>
-                <span className="text-[11px] text-muted-foreground hover:text-foreground cursor-pointer">
+                <Link href="/forgot-password" className="text-[11px] text-muted-foreground hover:text-foreground cursor-pointer">
                   Forgot?
-                </span>
+                </Link>
               </div>
               <div className="relative">
                 <Icon icon={LockKeyIcon} size={16} className="absolute left-3 top-3 text-zinc-400" />
