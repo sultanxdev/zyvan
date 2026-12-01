@@ -21,6 +21,11 @@ const ALLOWED_ROUTE_PATTERNS = [
   /^v1\/dead-letters(\/.*)?$/,
   /^v1\/projects(\/.*)?$/,
   /^v1\/tenants(\/.*)?$/,
+  /^v1\/usage(\/.*)?$/,
+  /^v1\/audit-logs(\/.*)?$/,
+  /^v1\/billing\/plans$/,
+  /^v1\/sandbox(\/.*)?$/,
+  /^openapi\.json$/,
 ];
 
 // Simple in-memory sliding window rate limiter (60 req / min per IP)
@@ -164,6 +169,16 @@ async function handleProxyRequest(
   const projectHeader = request.headers.get('x-project-id');
   if (projectHeader) {
     upstreamHeaders['x-project-id'] = projectHeader;
+  }
+
+  const orgHeader = request.headers.get('x-organization-id');
+  if (orgHeader) {
+    upstreamHeaders['x-organization-id'] = orgHeader;
+  }
+
+  const tenantHeader = request.headers.get('x-tenant-id');
+  if (tenantHeader) {
+    upstreamHeaders['x-tenant-id'] = tenantHeader;
   }
 
   // 5. Dispatch to Real Upstream Backend

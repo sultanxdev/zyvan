@@ -1,16 +1,23 @@
+const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+const apiUrl =
+  process.env.NEXT_PUBLIC_API_URL ||
+  process.env.DOCS_API_BASE_URL ||
+  'http://localhost:4000';
+const docsUrl = process.env.NEXT_PUBLIC_DOCS_URL || 'http://localhost:3001';
+
 export const SITE_CONFIG = {
   name: 'Zyvan Docs',
   title: 'Zyvan Documentation — Enterprise Webhook & Event Delivery Infrastructure',
-  description: 'Official developer documentation, TypeScript SDK reference, guides, and REST API specification for Zyvan.',
-  url: process.env.NEXT_PUBLIC_DOCS_URL || 'https://docs.zyvan.dev',
-  apiUrl: process.env.DOCS_API_BASE_URL || 'https://api.zyvan.dev',
+  description:
+    'Official developer documentation, TypeScript SDK reference, interactive OpenAPI explorer, signature debugger, and guides for Zyvan.',
+  url: docsUrl,
+  apiUrl,
 };
 
 export const DOCS_LINKS = {
-  github: 'https://github.com/sultanxdev/zyvan',
-  dashboard: 'https://app.zyvan.dev',
-  api: 'https://api.zyvan.dev',
-  status: 'https://status.zyvan.dev',
-  discord: 'https://discord.gg/zyvan',
+  github: process.env.NEXT_PUBLIC_GITHUB_URL || 'https://github.com/sultanxdev/zyvan',
+  dashboard: `${appUrl.replace(/\/$/, '')}/dashboard`,
+  api: apiUrl,
+  docs: docsUrl,
   npm: 'https://www.npmjs.com/package/@zyvan/sdk',
 };
