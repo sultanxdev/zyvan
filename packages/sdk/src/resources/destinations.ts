@@ -11,6 +11,7 @@ import type {
   DestinationListInput,
   TestDestinationInput,
   TestDestinationResponse,
+  RotateSecretResponse,
 } from './types';
 
 export class DestinationsResource extends Resource {
@@ -167,6 +168,21 @@ export class DestinationsResource extends Resource {
     const res = await this.httpPost<{ data: TestDestinationResponse }>(
       `/v1/destinations/${encodeURIComponent(id.trim())}/test`,
       input ?? {}
+    );
+    return res.data;
+  }
+
+  /**
+   * Rotate the HMAC signing secret for zero-downtime secret rotation.
+   */
+  public async rotateSecret(id: string, secret?: string): Promise<RotateSecretResponse> {
+    if (!id || typeof id !== 'string' || id.trim() === '') {
+      throw new Error('Destination ID is required and must be a non-empty string');
+    }
+
+    const res = await this.httpPost<{ data: RotateSecretResponse }>(
+      `/v1/destinations/${encodeURIComponent(id.trim())}/rotate-secret`,
+      secret ? { secret } : {}
     );
     return res.data;
   }

@@ -26,6 +26,7 @@ export interface SendEventInput {
   type: string;
   payload: Record<string, unknown>;
   idempotencyKey?: string;
+  tenantId?: string;
   headers?: Record<string, string>;
   projectId?: string;
 }
@@ -47,6 +48,7 @@ export interface IngestResponse {
 
 export interface EventFilterInput {
   eventType?: string;
+  tenantId?: string;
   status?: string;
   from?: string;
   to?: string;
@@ -58,30 +60,43 @@ export interface EventFilterInput {
 export interface EventSummary {
   id: string;
   eventType: string;
+  tenantId?: string | null;
+  externalTenantId?: string | null;
   status: string;
   createdAt: string | Date;
   idempotencyKey?: string;
   deliveryCount?: number;
+  deliveries?: Array<{
+    id: string;
+    destinationId: string;
+    status: string;
+    attemptCount: number;
+    lastStatusCode?: number | null;
+    destination?: { id: string; url: string; name?: string | null };
+  }>;
 }
 
 export interface DeliveryAttemptSummary {
   id: string;
-  attemptNumber: number;
-  status: string;
+  attemptNo: number;
+  outcome: 'success' | 'failed' | 'timeout' | 'error' | string;
   statusCode?: number | null;
-  durationMs?: number | null;
-  responseSnippet?: string | null;
-  executedAt: string | Date;
+  latencyMs?: number | null;
+  errorMessage?: string | null;
+  startedAt: string | Date;
+  endedAt?: string | Date | null;
 }
 
 export interface EventDeliverySummary {
   id: string;
   destinationId: string;
+  destinationName?: string | null;
   destinationUrl?: string;
   status: string;
   attemptCount: number;
   lastStatusCode?: number | null;
-  lastDeliveredAt?: string | Date | null;
+  nextRetryAt?: string | Date | null;
+  createdAt?: string | Date;
   attempts: DeliveryAttemptSummary[];
 }
 
@@ -89,6 +104,8 @@ export interface EventDetail {
   id: string;
   organizationId: string;
   projectId: string;
+  tenantId?: string | null;
+  externalTenantId?: string | null;
   eventType: string;
   idempotencyKey: string;
   payload: Record<string, unknown>;
@@ -106,30 +123,32 @@ export interface PaginatedEventsResponse {
 // ─── Destinations ────────────────────────────────────────────
 
 export interface RetryPolicy {
-  maxRetries?: number;
-  backoffRate?: number;
-  initialIntervalSeconds?: number;
-  maxIntervalSeconds?: number;
-}
-
-export interface RateLimitPolicy {
-  limit: number;
-  windowSeconds: number;
+  maxAttempts?: number;
+  baseDelay?: number;
+  maxDelay?: number;
 }
 
 export interface CreateDestinationInput {
   url: string;
+  name?: string;
   projectId?: string;
+  tenantId?: string;
+  eventTypes?: string[];
   secret?: string;
   retryPolicy?: RetryPolicy;
-  rateLimit?: RateLimitPolicy;
+  rateLimit?: number;
+  concurrencyLimit?: number;
 }
 
 export interface UpdateDestinationInput {
+  name?: string;
+  tenantId?: string | null;
   url?: string;
+  eventTypes?: string[];
   secret?: string;
   retryPolicy?: RetryPolicy;
-  rateLimit?: RateLimitPolicy;
+  rateLimit?: number;
+  concurrencyLimit?: number;
   active?: boolean;
 }
 
@@ -137,9 +156,16 @@ export interface Destination {
   id: string;
   organizationId: string;
   projectId: string;
+  tenantId?: string | null;
+  name?: string | null;
   url: string;
+  eventTypes?: string[];
+  secretConfigured?: boolean;
+  secretRotatedAt?: string | Date | null;
   active: boolean;
-  rateLimit?: RateLimitPolicy | null;
+  disabledReason?: string | null;
+  rateLimit?: number;
+  concurrencyLimit?: number;
   retryPolicy?: RetryPolicy | null;
   createdAt: string | Date;
   updatedAt?: string | Date;
@@ -155,8 +181,110 @@ export interface TestDestinationInput {
 
 export interface TestDestinationResponse {
   success: boolean;
-  message: string;
   destinationUrl?: string;
+  statusCode?: number | null;
+  latencyMs?: number;
+  outcome?: string;
+  responseBody?: string | null;
+  error?: string | null;
+  message?: string;
+}
+
+export interface RotateSecretResponse {
+  id: string;
+  secret: string;
+  secretRotatedAt: string | Date;
+  previousSecretRetained: boolean;
+}
+
+// ─── Tenants ─────────────────────────────────────────────────
+
+export interface Tenant {
+  id: string;
+  organizationId: string;
+  projectId: string;
+  externalId: string;
+  name: string;
+  concurrencyLimit: number;
+  rateLimit: number;
+  status: 'active' | 'paused' | 'suspended' | string;
+  metadata?: Record<string, unknown>;
+  createdAt: string | Date;
+  updatedAt?: string | Date;
+  _count?: {
+    destinations: number;
+    events: number;
+  };
+}
+
+export interface CreateTenantInput {
+  externalId: string;
+  name: string;
+  projectId?: string;
+  concurrencyLimit?: number;
+  rateLimit?: number;
+  metadata?: Record<string, unknown>;
+}
+
+export interface UpdateTenantInput {
+  name?: string;
+  concurrencyLimit?: number;
+  rateLimit?: number;
+  status?: 'active' | 'paused' | 'suspended';
+  metadata?: Record<string, unknown>;
+}
+
+export interface TenantListInput {
+  projectId?: string;
+}
+
+// ─── Usage & Analytics ───────────────────────────────────────
+
+export interface UsageFilterInput {
+  projectId?: string;
+  from?: string;
+  to?: string;
+  interval?: 'hour' | 'day';
+}
+
+export interface UsageThroughputPoint {
+  bucket: string;
+  delivered: number;
+  failed: number;
+  retrying: number;
+  queued: number;
+  total: number;
+}
+
+export interface UsageSummary {
+  events: {
+    total: number;
+    byStatus: Record<string, number>;
+  };
+  deliveries: {
+    total: number;
+    byStatus: Record<string, number>;
+  };
+  attempts: {
+    total: number;
+    byOutcome: Record<string, number>;
+    averageLatencyMs: number;
+    percentiles?: {
+      p50: number;
+      p95: number;
+      p99: number;
+      avg: number;
+    };
+  };
+  deadLetters: {
+    total: number;
+  };
+  throughputSeries?: UsageThroughputPoint[];
+  period: {
+    from: string | null;
+    to: string | null;
+    interval?: 'hour' | 'day';
+  };
 }
 
 // ─── Deliveries ──────────────────────────────────────────────

@@ -18,9 +18,14 @@ export interface AuditLogParams {
     | 'api_key.revoked'
     | 'project.created'
     | 'project.deleted'
+    | 'tenant.created'
+    | 'tenant.updated'
+    | 'tenant.deleted'
     | 'destination.created'
+    | 'destination.secret_rotated'
     | 'destination.deleted'
-    | 'delivery.replayed';
+    | 'delivery.replayed'
+    | 'billing.updated';
   resourceType: string;
   resourceId?: string | null;
   metadata?: Record<string, unknown>;

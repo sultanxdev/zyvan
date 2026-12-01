@@ -7,10 +7,12 @@ import type { ZyvanClientOptions, RequestOptions, ApiResponse } from './types';
 import { HttpTransport } from './transport';
 import {
   ProjectsResource,
+  TenantsResource,
   EventsResource,
   DestinationsResource,
   DeliveriesResource,
   DeadLettersResource,
+  UsageResource,
 } from './resources';
 import { Webhooks, webhooks } from './webhooks';
 export type { WebhookVerifyOptions } from './webhooks';
@@ -26,6 +28,11 @@ export class ZyvanClient {
    * Projects resource: inspect organizations and projects accessible via API key.
    */
   public readonly projects: ProjectsResource;
+
+  /**
+   * Tenants resource: manage end-customer tenants and per-tenant isolation limits.
+   */
+  public readonly tenants: TenantsResource;
 
   /**
    * Events resource: ingest webhook events and query event delivery history.
@@ -46,6 +53,11 @@ export class ZyvanClient {
    * DeadLetters resource: inspect, triage, replay, dismiss, or resolve DLQ failures.
    */
   public readonly deadLetters: DeadLettersResource;
+
+  /**
+   * Usage resource: inspect organization delivery metrics, throughput, and latency percentiles.
+   */
+  public readonly usage: UsageResource;
 
   /**
    * Webhooks engine: verify incoming webhook signatures and construct typed events.
@@ -70,10 +82,12 @@ export class ZyvanClient {
 
     // Initialize typed resource clients
     this.projects = new ProjectsResource(this.transport);
+    this.tenants = new TenantsResource(this.transport);
     this.events = new EventsResource(this.transport);
     this.destinations = new DestinationsResource(this.transport);
     this.deliveries = new DeliveriesResource(this.transport);
     this.deadLetters = new DeadLettersResource(this.transport);
+    this.usage = new UsageResource(this.transport);
   }
 
   /**

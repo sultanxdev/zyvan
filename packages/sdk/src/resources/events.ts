@@ -57,6 +57,7 @@ export class EventsResource extends Resource {
       type: input.type.trim(),
       data: input.payload ?? {},
       idempotency_key: idempotencyKey,
+      ...(input.tenantId ? { tenant_id: input.tenantId.trim() } : {}),
       ...(input.headers ? { headers: input.headers } : {}),
       ...(input.projectId ? { projectId: input.projectId.trim() } : {}),
     };
@@ -80,6 +81,7 @@ export class EventsResource extends Resource {
     const query: Record<string, string | number | undefined> = {};
     if (filters) {
       if (filters.eventType) query.eventType = filters.eventType;
+      if (filters.tenantId) query.tenantId = filters.tenantId;
       if (filters.status) query.status = filters.status;
       if (filters.from) query.from = filters.from;
       if (filters.to) query.to = filters.to;

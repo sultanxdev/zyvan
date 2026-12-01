@@ -41,8 +41,11 @@ describe('PR 4.2: DestinationsResource', () => {
 
       const dest = await client.destinations.create({
         url: 'https://example.com/webhooks',
+        name: 'Billing Hook',
+        eventTypes: ['invoice.*'],
         secret: 'whsec_custom_123',
-        retryPolicy: { maxRetries: 5 },
+        retryPolicy: { maxAttempts: 5, baseDelay: 1, maxDelay: 3600 },
+        rateLimit: 25,
       });
 
       expect(dest).toEqual(mockCreated);
