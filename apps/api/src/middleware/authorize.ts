@@ -79,8 +79,9 @@ export function authorize(...requiredScopes: string[]) {
 
       const missingScopes = requiredScopes.filter((reqScope) => {
         if (keyScopes.includes(reqScope)) return false;
-        const [res] = reqScope.split(':');
+        const [res, act] = reqScope.split(':');
         if (keyScopes.includes(`${res}:*`)) return false;
+        if (act === 'read' && keyScopes.includes(`${res}:manage`)) return false;
         return true;
       });
 

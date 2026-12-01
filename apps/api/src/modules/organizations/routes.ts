@@ -5,6 +5,7 @@
 import { Router } from 'express';
 import { requireSession, requirePermission } from '../../auth/guards';
 import * as controller from './controller';
+import { listAuditLogs } from '../audit-logs/routes';
 
 const router = Router();
 
@@ -20,5 +21,6 @@ router.get('/:id/members', requireSession, requirePermission('organizations', 'r
 router.post('/:id/invitations', requireSession, requirePermission('members', 'create'), controller.inviteMember);
 router.patch('/:id/members/:memberId', requireSession, requirePermission('members', 'update'), controller.updateMemberRole);
 router.delete('/:id/members/:memberId', requireSession, requirePermission('members', 'delete'), controller.removeMember);
+router.get('/:id/audit-logs', requireSession, requirePermission('audit_logs', 'read'), listAuditLogs);
 
 export { router as organizationRoutes };
