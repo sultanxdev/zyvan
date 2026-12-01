@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { motion } from 'motion/react';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -188,13 +189,25 @@ export function Pricing() {
 
                 <CardFooter className="p-6 sm:p-8 pt-0">
                   <Button
+                    asChild
                     variant={plan.popular ? 'default' : 'outline'}
                     className={`w-full h-11 rounded-xl text-xs font-semibold cursor-pointer ${
                       plan.popular ? 'bg-zinc-950 text-white hover:bg-zinc-800' : 'hover:bg-zinc-50'
                     }`}
                   >
-                    <span>{plan.buttonText}</span>
-                    <Icon icon={ArrowRight01Icon} size={14} className="ml-1" />
+                    {plan.name === 'Enterprise' ? (
+                      <a href="mailto:sales@zyvan.dev?subject=Zyvan%20Enterprise%20Inquiry">
+                        <span>{plan.buttonText}</span>
+                        <Icon icon={ArrowRight01Icon} size={14} className="ml-1" />
+                      </a>
+                    ) : (
+                      <Link
+                        href={`/signup?plan=${plan.name.toLowerCase()}&cycle=${billingCycle}`}
+                      >
+                        <span>{plan.buttonText}</span>
+                        <Icon icon={ArrowRight01Icon} size={14} className="ml-1" />
+                      </Link>
+                    )}
                   </Button>
                 </CardFooter>
               </Card>

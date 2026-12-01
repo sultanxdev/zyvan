@@ -484,7 +484,7 @@ export default function SettingsPage() {
                 <div className="flex flex-wrap items-center gap-2 pt-2">
                   {billing.plan.id === 'developer' && (
                     <Button variant="glow" size="sm" onClick={handleCheckout}>
-                      Upgrade to Scale (\$49/mo)
+                      Upgrade to Scale ($49/mo)
                     </Button>
                   )}
                   {billing.hasStripeCustomer && (

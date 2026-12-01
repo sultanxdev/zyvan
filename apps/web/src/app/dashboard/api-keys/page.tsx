@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { useAuth } from '@/lib/auth-context';
 import { apiClient, WebhookApiKey } from '@/lib/api-client';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -18,6 +19,7 @@ import {
 } from '@hugeicons/core-free-icons';
 
 export default function ApiKeysPage() {
+  const { project, organization } = useAuth();
   const [keys, setKeys] = useState<WebhookApiKey[]>([]);
   const [loading, setLoading] = useState(true);
   const [modalOpen, setModalOpen] = useState(false);
@@ -27,7 +29,7 @@ export default function ApiKeysPage() {
   const [newlyCreatedKey, setNewlyCreatedKey] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState(false);
 
-  const fetchKeys = async () => {
+  const fetchKeys = useCallback(async () => {
     setLoading(true);
     try {
       const data = await apiClient.getApiKeys();
@@ -35,11 +37,11 @@ export default function ApiKeysPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchKeys();
-  }, []);
+  }, [fetchKeys, project?.id, organization?.id]);
 
   const handleCreateKey = async (e: React.FormEvent) => {
     e.preventDefault();

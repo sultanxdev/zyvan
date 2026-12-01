@@ -110,6 +110,13 @@ export default function EventsLedgerPage() {
         </Button>
       </div>
 
+      {error && (
+        <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs font-mono text-red-700 flex items-center gap-2">
+          <Icon icon={Alert01Icon} size={16} className="shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
       {/* Filter and Search Bar */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
         {/* Search */}
@@ -235,6 +242,9 @@ export default function EventsLedgerPage() {
                 <div>
                   <div className="flex items-center gap-2 mb-1">
                     <span className="text-xs font-mono font-bold text-zinc-950">{selectedEvent.id}</span>
+                    {loadingDetail && (
+                      <Badge variant="pill" className="text-[10px]">Loading timeline...</Badge>
+                    )}
                     {selectedEvent.status === 'delivered' && <Badge variant="success">Delivered</Badge>}
                     {selectedEvent.status === 'retrying' && <Badge variant="warning">AMQP Retrying</Badge>}
                     {selectedEvent.status === 'dead_letter' && <Badge variant="destructive">Moved to DLQ</Badge>}
