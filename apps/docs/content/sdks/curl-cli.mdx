@@ -34,16 +34,38 @@ curl -s "$ZYVAN_API_URL/health" | jq .
 ## Send Event via cURL
 
 ```bash
-curl -X POST "$ZYVAN_API_URL/v1/projects/$ZYVAN_PROJECT_ID/events" \
+curl -X POST "$ZYVAN_API_URL/v1/events" \
   -H "Authorization: Bearer $ZYVAN_API_KEY" \
+  -H "X-Project-Id: $ZYVAN_PROJECT_ID" \
   -H "Content-Type: application/json" \
   -d '{
     "type": "deploy.succeeded",
     "idempotency_key": "dep_20260909_01",
-    "payload": {
+    "data": {
       "commit": "8f31b8a",
       "branch": "main",
       "environment": "production"
     }
   }'
+```
+
+---
+
+## Official Zyvan CLI (`@zyvan/cli`)
+
+The repository ships the `@zyvan/cli` tool for local development, event triggering, DLQ triage, and live webhook forwarding:
+
+```bash
+# Save credentials locally (~/.zyvan/config.json)
+zyvan login --api-key "$ZYVAN_API_KEY" --api-url "http://localhost:4000"
+
+# Trigger an event with automatic Idempotency-Key generation
+zyvan trigger invoice.paid --data '{"invoiceId":"inv_123","amount":4900}' --tenant cust_acme
+
+# Inspect and replay Dead-Letter Queue items
+zyvan dlq list
+zyvan dlq replay <deliveryId>
+
+# Poll a Zyvan Sandbox Inbox and forward live payloads to your localhost handler
+zyvan listen --forward-to http://localhost:3005/webhooks
 ```

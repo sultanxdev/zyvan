@@ -117,14 +117,14 @@ const zyvan = new ZyvanClient({
 // Configure destination with custom retry policy
 const destination = await zyvan.destinations.create({
   url: 'https://api.customer.com/webhooks',
-  description: 'Customer Billing Webhook',
+  name: 'Customer Billing Webhook',
   eventTypes: ['payment.*', 'invoice.*'],
   retryPolicy: {
-    maxAttempts: 7,           // Maximum attempts before DLQ (default: 5)
-    initialIntervalSec: 10,   // Delay before 2nd attempt (default: 5s)
-    backoffMultiplier: 2.5,   // Exponential multiplier (default: 2.0)
-    maxIntervalSec: 43200,    // 12-hour maximum retry interval ceiling
+    maxAttempts: 7,   // Maximum attempts before DLQ (default: 5)
+    baseDelay: 10,    // Initial backoff delay in seconds (default: 1s)
+    maxDelay: 3600,   // Maximum retry interval ceiling in seconds
   },
-  rateLimit: 50,              // 50 requests / second ceiling
+  rateLimit: 50,      // 50 requests / second ceiling
+  concurrencyLimit: 10,
 });
 ```

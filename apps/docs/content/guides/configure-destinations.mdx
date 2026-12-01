@@ -6,7 +6,7 @@ order: 2
 badge: "Guide"
 readTime: "4 min"
 apiMethod: "POST"
-apiPath: "/v1/projects/:projectId/destinations"
+apiPath: "/v1/destinations"
 ---
 
 # Configure a Destination
@@ -17,24 +17,24 @@ A **Destination** defines where webhook requests are dispatched. Destinations ca
 
 ## Endpoint Details
 
-<EndpointBadge method="POST" path="/v1/projects/:projectId/destinations" auth="Bearer API Key" />
+<EndpointBadge method="POST" path="/v1/destinations" auth="Bearer API Key (destinations:manage)" />
 
 ---
 
 ## Request Parameters
 
 <ParamGroup>
-  <ParamField name="tenant_id" type="string" required location="body">
-    The tenant ID this webhook belongs to (e.g. `tenant_acme_corp`).
+  <ParamField name="tenantId" type="string" location="body">
+    Optional UUID of a specific tenant within this project (omit for project-wide broadcast destinations).
   </ParamField>
   <ParamField name="url" type="string" required location="body">
     The receiver URL (`https://your-domain.com/webhooks/zyvan`).
   </ParamField>
   <ParamField name="secret" type="string" location="body">
-    Custom signing secret (min 24 characters). If omitted, Zyvan auto-generates a secure 32-byte hexadecimal secret prefixed with `whsec_`.
+    Custom signing secret (min 16 characters). If omitted, Zyvan auto-generates a secure secret (`whsec_...`).
   </ParamField>
-  <ParamField name="retry_policy" type="object" location="body">
-    Custom backoff config: `max_attempts` (1-10), `initial_interval_sec` (1-300), `backoff_multiplier` (1.5-3.0).
+  <ParamField name="retryPolicy" type="object" location="body">
+    Custom backoff config: `maxAttempts` (1-20), `baseDelay` (seconds, 1-3600), `maxDelay` (seconds, 1-86400).
   </ParamField>
 </ParamGroup>
 
@@ -51,16 +51,19 @@ const zyvan = new ZyvanClient({
 });
 
 const destination = await zyvan.destinations.create({
+  name: 'Acme Production Receiver',
   tenantId: 'tenant_acme_corp',
   url: 'https://api.acme.com/webhooks',
   rateLimit: 150, // max 150 req/sec
+  concurrencyLimit: 10,
   retryPolicy: {
     maxAttempts: 6,
-    initialIntervalSec: 10,
-    backoffMultiplier: 2
+    baseDelay: 10,
+    maxDelay: 3600
   }
 });
 
 console.log('Registered Destination ID:', destination.id);
-console.log('Signing Secret (Store this!):', destination.secret);
+const rotated = await zyvan.destinations.rotateSecret(destination.id);
+console.log('Signing Secret (Store once!):', rotated.secret);
 ```

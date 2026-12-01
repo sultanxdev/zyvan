@@ -76,7 +76,7 @@ Each entry in `data.deliveries[]` includes an `attempts[]` array ordered chronol
 
 ## 3. Replaying Failed Deliveries
 
-To replay a dead-lettered delivery (with `Idempotency-Key` safety), use the [Dead-Letter Queue Replay API](/docs/api-reference/dlq-and-replays) or replay all failed deliveries for an event:
+To replay a dead-lettered delivery (with `Idempotency-Key` safety), use the [Dead-Letter Queue Replay API](/api-reference/dlq-and-replays) or replay all failed deliveries for an event:
 
 <EndpointBadge method="POST" path="/v1/dead-letters/:id/replay" auth="Bearer API Key (delivery:replay)" />
 

@@ -69,10 +69,10 @@ WHERE created_at > NOW() - INTERVAL '24 hours';
    If a client retries a request with the same `Idempotency-Key` but changes the `event_type` or `payload`, Zyvan detects the conflict and rejects the request with `409 Conflict`:
    ```json
    {
-     "error": {
-       "code": "IDEMPOTENCY_KEY_MISMATCH",
-       "message": "An event with this idempotency key was previously submitted with a different payload."
-     }
+     "code": "conflict",
+     "message": "Idempotency-Key already exists with a different payload.",
+     "request_id": "req_01H8X94...",
+     "details": {}
    }
    ```
 3. **Concurrent Execution Safety**:
@@ -117,8 +117,8 @@ const zyvan = new ZyvanClient({
 });
 
 // The SDK automatically attaches this key to the HTTP header
-const event = await zyvan.events.create({
-  eventType: 'payment.completed',
+const event = await zyvan.events.send({
+  type: 'payment.completed',
   tenantId: 'cust_enterprise_01',
   idempotencyKey: `tx_stripe_charge_${charge.id}`,
   payload: {
@@ -129,9 +129,9 @@ const event = await zyvan.events.create({
 });
 
 if (event.duplicate) {
-  console.log(`Event was already processed previously: ${event.id}`);
+  console.log(`Event was already processed previously: ${event.event_id}`);
 } else {
-  console.log(`New event published: ${event.id}`);
+  console.log(`New event published: ${event.event_id}`);
 }
 ```
 

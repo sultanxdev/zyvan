@@ -44,7 +44,7 @@ graph TD
 
 ## 1. The Event (Ingestion Record)
 
-An **Event** represents an immutable state change or occurrence within your system. Once ingested into Zyvan via `POST /v1/projects/:id/events`, the event record is immutable and permanently preserved.
+An **Event** represents an immutable state change or occurrence within your system. Once ingested into Zyvan via `POST /v1/events`, the event record is immutable and permanently preserved.
 
 ### Event Schema Attributes
 
@@ -137,19 +137,18 @@ const zyvan = new ZyvanClient({
   projectId: 'prj_live_01H8X92M4Q',
 });
 
-// Fetch all deliveries for a specific event
-const { deliveries } = await zyvan.events.listDeliveries('evt_01H8X92M4Q');
+// Fetch all deliveries and attempt traces for a specific event
+const event = await zyvan.events.get('evt_01H8X92M4Q');
 
-for (const delivery of deliveries) {
-  console.log(`Destination: ${delivery.destination_url}`);
-  console.log(`Status: ${delivery.status} (Attempts: ${delivery.attempts_count})`);
+for (const delivery of event.deliveries) {
+  console.log(`Destination: ${delivery.destination.url}`);
+  console.log(`Status: ${delivery.status} (Attempts: ${delivery.attemptsCount})`);
 
-  // Fetch attempt history for failed delivery
-  if (delivery.status === 'DEAD_LETTER') {
-    const { attempts } = await zyvan.deliveries.listAttempts(delivery.id);
-    for (const attempt of attempts) {
-      console.log(`  Attempt #${attempt.attempt_number}: ${attempt.status_code} (${attempt.latency_ms}ms)`);
-      console.log(`  Error: ${attempt.error_message || attempt.response_body}`);
+  // Inspect attempt history recorded on the delivery
+  for (const attempt of delivery.attempts) {
+    console.log(`  Attempt #${attempt.attemptNo}: ${attempt.statusCode} (${attempt.latencyMs}ms)`);
+    if (attempt.errorMessage) {
+      console.log(`  Error: ${attempt.errorMessage}`);
     }
   }
 }

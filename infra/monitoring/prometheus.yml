@@ -1,0 +1,21 @@
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+
+scrape_configs:
+  - job_name: 'zyvan-api'
+    metrics_path: '/metrics'
+    static_configs:
+      - targets: ['api:4000']
+        labels:
+          service: 'zyvan-api'
+    # Set bearer_token when METRICS_TOKEN is enabled in production:
+    # authorization:
+    #   credentials: '<METRICS_TOKEN>'
+
+  - job_name: 'zyvan-worker'
+    metrics_path: '/metrics'
+    static_configs:
+      - targets: ['worker:4001']
+        labels:
+          service: 'zyvan-worker'

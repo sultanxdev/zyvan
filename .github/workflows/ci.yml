@@ -1,0 +1,116 @@
+name: Zyvan CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  verify:
+    name: Build, Typecheck, Unit & E2E Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: zyvan
+          POSTGRES_PASSWORD: zyvan_ci_password
+          POSTGRES_DB: zyvan
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+      rabbitmq:
+        image: rabbitmq:3.13-management-alpine
+        env:
+          RABBITMQ_DEFAULT_USER: zyvan
+          RABBITMQ_DEFAULT_PASS: zyvan_ci_password
+        ports:
+          - 5672:5672
+          - 15672:15672
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      NODE_ENV: test
+      DATABASE_URL: postgresql://zyvan:zyvan_ci_password@localhost:5432/zyvan
+      REDIS_URL: redis://localhost:6379
+      RABBITMQ_URL: amqp://zyvan:zyvan_ci_password@localhost:5672
+      ENCRYPTION_KEY: 0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+      BETTER_AUTH_SECRET: ci_test_better_auth_secret_32_characters_minimum
+      BETTER_AUTH_URL: http://localhost:4000
+      NEXT_PUBLIC_API_URL: http://localhost:4000
+      API_URL: http://localhost:4000
+      ALLOW_TEST_LOCALHOST_WEBHOOKS: 'true'
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 10.13.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma client
+        run: pnpm db:generate
+
+      - name: Apply Prisma migrations
+        run: pnpm db:migrate:prod
+
+      - name: Build shared packages & apps
+        run: pnpm build
+
+      - name: Run TypeScript typechecks
+        run: pnpm typecheck
+
+      - name: Run workspace unit & contract test suites
+        run: pnpm test
+
+      - name: Seed database & execute live end-to-end pipeline test
+        run: |
+          pnpm db:seed
+          node apps/api/dist/app.js > api.log 2>&1 &
+          API_PID=$!
+          node apps/worker/dist/worker.js > worker.log 2>&1 &
+          WORKER_PID=$!
+          trap "kill $API_PID $WORKER_PID || true" EXIT
+
+          for i in $(seq 1 30); do
+            if curl -sf http://localhost:4000/ready > /dev/null; then
+              echo "Zyvan API ready"
+              break
+            fi
+            sleep 1
+          done
+
+          RUN_E2E=true ZYVAN_API_URL=http://localhost:4000 pnpm exec vitest run tests/e2e-pipeline.test.ts || (cat api.log; cat worker.log; exit 1)

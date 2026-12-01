@@ -30,7 +30,7 @@ Organization (Your Company)
 
 A **Project** is the top-level operational boundary in Zyvan. Projects represent isolated environments and security realms:
 
-- **API Keys & Authentication**: API keys (`zyv_live_...`, `zyv_test_...`) are strictly scoped to a single Project.
+- **API Keys & Authentication**: API keys (`zyvan_live_...`, `zyvan_test_...`) are strictly scoped to a single Project.
 - **Environment Isolation**: Separate `production`, `staging`, and `development` environments into distinct projects to ensure test events never pollute production delivery pipelines.
 - **Quota & Billing Boundaries**: Overall throughput allowances, data retention periods, and plan limits are tracked per project.
 
@@ -72,8 +72,8 @@ You can configure granular limits for each tenant:
 
 | Parameter | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `concurrency_limit` | `integer` | `10` | Maximum simultaneous in-flight HTTP connections across all destinations for this tenant. |
-| `rate_limit` | `integer` | `100` | Token-bucket rate limit (requests per second dispatched). |
+| `concurrencyLimit` | `integer` | `5` | Maximum simultaneous in-flight HTTP connections across all destinations for this tenant. |
+| `rateLimit` | `integer` | `100` | Token-bucket rate limit (requests per second dispatched). |
 | `status` | `string` | `ACTIVE` | Operational status: `ACTIVE` or `PAUSED`. |
 
 ### Dynamic Concurrency Semaphores
@@ -101,8 +101,8 @@ const zyvan = new ZyvanClient({
 });
 
 // Publish event scoped to a specific customer tenant
-await zyvan.events.create({
-  eventType: 'subscription.renewed',
+await zyvan.events.send({
+  type: 'subscription.renewed',
   tenantId: 'cust_acme_corp',
   idempotencyKey: 'sub_renew_acme_2026_03',
   payload: { plan: 'enterprise', seats: 250 },

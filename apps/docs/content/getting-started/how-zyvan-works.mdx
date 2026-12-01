@@ -27,11 +27,11 @@ sequenceDiagram
     participant Worker as Zyvan Delivery Worker
     actor Target as Customer Webhook Endpoint
 
-    App->>Ingestion: POST /v1/projects/:id/events (with Idempotency-Key)
+    App->>Ingestion: POST /v1/events (with Idempotency-Key)
     Ingestion->>DB: Check Idempotency Key & Persist Event
     Ingestion->>DB: Create Delivery Records for Matching Destinations
     Ingestion->>RMQ: Publish Delivery Message(s)
-    Ingestion-->>App: 202 Accepted (event_id, delivery_count)
+    Ingestion-->>App: 202 Accepted (event_id, status)
 
     Note over App,Ingestion: Ingestion Complete in < 25ms
 

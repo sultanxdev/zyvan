@@ -20,7 +20,7 @@ This guide walks you through sending and delivering your first webhook event thr
     Log in to the [Zyvan Console](https://app.zyvan.dev) and navigate to **API Keys**. Generate a new key with `events:write` and `destinations:manage` permissions.
     
     <Callout type="security" title="Keep your API Key Secret">
-      Never expose your Secret Key (`zyv_live_...`) in client-side code or public repositories. Store it in environment variables.
+      Never expose your Secret Key (`zyvan_live_...`) in client-side code or public repositories. Store it in environment variables.
     </Callout>
   </Step>
 
@@ -29,12 +29,13 @@ This guide walks you through sending and delivering your first webhook event thr
 
 ```bash
 curl -X POST "https://api.zyvan.dev/v1/destinations" \
-  -H "Authorization: Bearer zyv_live_99a8b7c6d5e4" \
+  -H "Authorization: Bearer zyvan_live_99a8b7c6d5e4" \
   -H "Content-Type: application/json" \
   -d '{
+    "name": "Orders Webhook Receiver",
     "url": "https://example.com/api/webhooks",
-    "rate_limit": 100,
-    "event_types": ["order.*"]
+    "rateLimit": 100,
+    "eventTypes": ["order.*"]
   }'
 ```
   </Step>
@@ -48,14 +49,14 @@ curl -X POST "https://api.zyvan.dev/v1/destinations" \
           label: "cURL",
           language: "bash",
           code: `curl -X POST "https://api.zyvan.dev/v1/events" \\
-  -H "Authorization: Bearer zyv_live_99a8b7c6d5e4" \\
+  -H "Authorization: Bearer zyvan_live_99a8b7c6d5e4" \\
   -H "Content-Type: application/json" \\
   -H "Idempotency-Key: tx_ord_998124_stripe" \\
   -d '{
     "type": "order.completed",
     "idempotency_key": "order_evt_998124",
-    "tenant_id": "tenant_default",
-    "payload": {
+    "tenant_id": "cust_acme",
+    "data": {
       "order_id": "ord_5521",
       "amount": 25000,
       "currency": "USD",
@@ -77,7 +78,7 @@ const zyvan = new ZyvanClient({
 const event = await zyvan.events.send({
   type: 'order.completed',
   idempotencyKey: 'order_evt_998124',
-  tenantId: 'tenant_default',
+  tenantId: 'cust_acme',
   payload: {
     order_id: 'ord_5521',
     amount: 25000,
@@ -86,32 +87,35 @@ const event = await zyvan.events.send({
   }
 });
 
-console.log('Event queued:', event.id);`
+console.log('Event queued:', event.event_id);`
         },
         {
-          label: "Python",
+          label: "Python (HTTP API)",
           language: "python",
           filename: "emit.py",
-          code: `from zyvan import ZyvanClient
+          code: `import os
+import requests
 
-client = ZyvanClient(
-    api_key="zyvan_live_sec_10982347",
-    project_id="proj_live_99"
+resp = requests.post(
+    "https://api.zyvan.dev/v1/events",
+    headers={
+        "Authorization": f"Bearer {os.environ['ZYVAN_API_KEY']}",
+        "Content-Type": "application/json",
+    },
+    json={
+        "type": "order.completed",
+        "idempotency_key": "order_evt_998124",
+        "tenant_id": "cust_acme",
+        "data": {
+            "order_id": "ord_5521",
+            "amount": 25000,
+            "currency": "USD",
+            "customer_email": "user@example.com",
+        },
+    },
 )
 
-event = client.events.send(
-    type="order.completed",
-    idempotency_key="order_evt_998124",
-    tenant_id="tenant_default",
-    payload={
-        "order_id": "ord_5521",
-        "amount": 25000,
-        "currency": "USD",
-        "customer_email": "user@example.com"
-    }
-)
-
-print(f"Event queued: {event.id}")`
+print("Event queued:", resp.json()["event_id"])`
         }
       ]}
     />

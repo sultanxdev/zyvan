@@ -38,13 +38,13 @@ When delivery keeps failing:
 ```text
 Client
   ↓
-Fastify API
+Express API (/v1/*, /openapi.json, /sandbox/*)
   ↓
-PostgreSQL
+PostgreSQL (Transactional Outbox + Prisma)
   ↓
-RabbitMQ
+RabbitMQ (Direct + Exponential TTL/DLX Delay Queues)
   ↓
-Delivery Worker
+Delivery Worker (Rate Limit, Concurrency, Circuit Breaker, HMAC)
   ↓
 Webhook Destination
 ```
@@ -154,41 +154,69 @@ The public API handles event ingestion and platform configuration while workers 
 ```text
 zyvan/
 ├── apps/
-│   ├── web/
-│   ├── api/
-│   └── worker/
+│   ├── api/            # Express API gateway, Better Auth, OpenAPI, Prometheus metrics
+│   ├── worker/         # RabbitMQ delivery workers, TTL/DLX retries, retention, metrics
+│   ├── web/            # Next.js Console Dashboard & Marketing site (proxies /docs)
+│   └── docs/           # Next.js MDX Docs Portal, API Playground, Signature Debugger & Sandbox UI
 ├── packages/
-│   ├── sdk-node/
-│   ├── schemas/
-│   └── crypto/
-├── docs/
+│   ├── auth/           # Better Auth config, RBAC permissions, onboarding, audit logging
+│   ├── cli/            # @zyvan/cli (login, trigger, dlq list/replay, listen)
+│   ├── config/         # Zod-validated runtime configuration
+│   ├── crypto/         # AES-256-GCM encryption, HMAC-SHA256 signing, SSRF HTTP client
+│   ├── db/             # Prisma schema, SQL migrations, seed script, singleton client
+│   ├── email/          # Resend / SMTP / dev-log transactional email sender
+│   ├── logger/         # Structured Pino logging
+│   ├── queue/          # RabbitMQ retry tiers & backoff calculators
+│   ├── sdk/            # Official @zyvan/sdk TypeScript/Node client & webhook verifier
+│   ├── types/          # Shared TypeScript interfaces
+│   └── validation/     # Shared Zod request/response schemas
+├── infra/
+│   └── monitoring/     # Prometheus scrape config & Grafana dashboard JSON
 ├── tests/
-└── package.json
+│   └── e2e-pipeline.test.ts
+└── .github/workflows/  # CI pipeline (Postgres + Redis + RabbitMQ + build + E2E)
 ```
 
 ## Local Development
 
 ### Requirements
 
-- Node.js
-- pnpm
-- PostgreSQL
-- Redis
-- RabbitMQ
-- Docker
+- Node.js 22+
+- pnpm 10+
+- Docker & Docker Compose (for PostgreSQL 16, Redis 7, RabbitMQ 3)
 
-### Installation
+### Installation & Live Boot
 
 ```bash
 git clone https://github.com/sultanxdev/zyvan.git
 cd zyvan
+cp .env.example .env
 pnpm install
+
+# 1. Start PostgreSQL, Redis, and RabbitMQ
+pnpm docker:up
+
+# 2. Build shared workspace packages & generate Prisma Client
+pnpm build:packages
+pnpm db:generate
+
+# 3. Run SQL migrations & seed demo org / project / tenant / API key
+pnpm db:migrate
+pnpm db:seed
+
+# 4. Run services in separate terminals (or dev workflow)
+pnpm dev:api     # http://localhost:4000 (API + /openapi.json + /metrics)
+pnpm dev:worker  # Worker + :4001/metrics
+pnpm dev:web     # http://localhost:3000 (Console + proxied /docs)
+pnpm dev:docs    # http://localhost:3001/docs (Docs Portal + Interactive Tools)
 ```
 
-
-
-
-Use the repository's `.env.example` files for configuration.
+- **Seeded Demo Account**: `founder@zyvan.dev` / `ZyvanDemo2026!` (plus `admin@zyvan.dev` & `viewer@zyvan.dev`, configured via `packages/db/prisma/seed.ts`).
+- **Interactive Tools**: Visit `http://localhost:3000/docs/tools/signature-debugger`, `http://localhost:3000/docs/tools/webhook-inbox`, or `http://localhost:4000/openapi.json`.
+- **Real-World End-to-End Test** (with Postgres, Redis, RabbitMQ, API, and Worker running + `ALLOW_TEST_LOCALHOST_WEBHOOKS=true`):
+  ```bash
+  RUN_E2E=true ZYVAN_API_URL=http://localhost:4000 pnpm exec vitest run tests/e2e-pipeline.test.ts
+  ```
 
 ## Reliability Testing
 

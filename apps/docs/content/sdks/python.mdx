@@ -1,41 +1,40 @@
 ---
-title: "Python SDK"
-description: "Official Python client library for Zyvan: pip installation, synchronous & async client, and Django/FastAPI helpers."
+title: "Python HTTP Integration"
+description: "Integrate Python services with Zyvan's REST API and verify HMAC-SHA256 webhook signatures using standard libraries."
 category: "SDKs & Tools"
 order: 2
-badge: "Official"
+badge: "HTTP Recipe"
 readTime: "4 min"
 ---
 
-# Python SDK
+# Python HTTP Integration
 
-The `zyvan` Python package offers full type hinting, asynchronous (`asyncio`) support, and signature verification utilities.
-
----
-
-## Installation
-
-```bash
-pip install zyvan
-```
+Zyvan ships the official TypeScript/Node SDK (`@zyvan/sdk`) and CLI (`@zyvan/cli`). Python applications can call Zyvan's HTTP REST API directly with `requests` or `httpx`, and verify webhook signatures with Python's built-in `hmac` and `hashlib` modules (an official PyPI package is planned on the roadmap).
 
 ---
 
-## Quick Example
+## Send an Event
 
 ```python
-from zyvan import ZyvanClient
+import os
+import requests
 
-client = ZyvanClient(
-    api_key="zyvan_live_sec_10982347",
-    project_id="proj_live_99"
+resp = requests.post(
+    f"{os.environ.get('ZYVAN_API_URL', 'https://api.zyvan.dev')}/v1/events",
+    headers={
+        "Authorization": f"Bearer {os.environ['ZYVAN_API_KEY']}",
+        "X-Project-Id": os.environ["ZYVAN_PROJECT_ID"],
+    },
+    json={
+        "type": "subscription.renewed",
+        "idempotency_key": "sub_renew_9812",
+        "tenant_id": "cust_acme",
+        "data": {"plan": "pro", "price_cents": 4900},
+    },
+    timeout=10,
 )
-
-event = client.events.send(
-    type="subscription.renewed",
-    idempotency_key="sub_renew_9812",
-    payload={"plan": "pro", "price_cents": 4900}
-)
-
-print(f"Sent event ID: {event.id}")
+resp.raise_for_status()
+print("Queued event ID:", resp.json()["event_id"])
 ```
+
+See the [Signature Verification Guide](/guides/verify-webhook-signatures) for FastAPI/Flask HMAC-SHA256 verification examples.

@@ -137,14 +137,14 @@ const zyvan = new ZyvanClient({
   projectId: 'prj_live_01H8X92M4Q',
 });
 
-// Configure destination with aggressive retry policy
+// Configure destination with custom retry policy
 const destination = await zyvan.destinations.create({
   url: 'https://api.merchant.com/webhooks/orders',
+  name: 'Merchant Order Receiver',
   retryPolicy: {
-    maxAttempts: 8,           // Allow up to 8 attempts before DLQ
-    initialIntervalSec: 5,    // First retry within ~5 seconds
-    backoffMultiplier: 2.0,   // Double delay each tier
-    maxIntervalSec: 21600,    // Max 6 hours between late retries
+    maxAttempts: 8,   // Allow up to 8 attempts before DLQ
+    baseDelay: 5,     // First retry base delay in seconds
+    maxDelay: 21600,  // Max 6 hours between late retries
   },
 });
 ```

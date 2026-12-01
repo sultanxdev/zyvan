@@ -6,12 +6,12 @@ order: 5
 badge: "DLQ"
 readTime: "4 min"
 apiMethod: "POST"
-apiPath: "/v1/projects/:projectId/dlq/:deliveryId/replay"
+apiPath: "/v1/dead-letters/:id/replay"
 ---
 
 # Replay Failed Events from DLQ
 
-When a webhook destination experiences an extended outage and exhausts all configured retries, Zyvan marks the delivery as `DEAD_LETTER` and moves it to the **Dead Letter Queue (DLQ)**.
+When a webhook destination experiences an extended outage and exhausts all configured retries, Zyvan marks the delivery as `dead_letter` and moves it to the **Dead Letter Queue (DLQ)**.
 
 Once you or your customer resolves the downstream issue, you can replay the delivery with **1 click or an API call**.
 
@@ -27,15 +27,16 @@ Once you or your customer resolves the downstream issue, you can replay the deli
 
 ## Replay via API
 
-<EndpointBadge method="POST" path="/v1/projects/:projectId/dlq/:deliveryId/replay" auth="Bearer API Key" />
+<EndpointBadge method="POST" path="/v1/dead-letters/:id/replay" auth="Bearer API Key (delivery:replay)" />
 
 <CodeTabs
   tabs={[
     {
       label: "cURL",
       language: "bash",
-      code: `curl -X POST "https://api.zyvan.dev/v1/projects/proj_live_99/dlq/deliv_01HZX87AB9823KJ/replay" \\
-  -H "Authorization: Bearer zyvan_live_sec_10982347"`
+      code: `curl -X POST "https://api.zyvan.dev/v1/dead-letters/deliv_01HZX87AB9823KJ/replay" \\
+  -H "Authorization: Bearer zyvan_live_sec_10982347" \\
+  -H "Idempotency-Key: replay_deliv_01HZX87AB9823KJ"`
     },
     {
       label: "TypeScript",
@@ -48,8 +49,10 @@ const zyvan = new ZyvanClient({
   projectId: 'proj_live_99'
 });
 
-const replayedDelivery = await zyvan.dlq.replay('deliv_01HZX87AB9823KJ');
-console.log('Replay scheduled:', replayedDelivery.status);`
+const replayedDelivery = await zyvan.deadLetters.replay('deliv_01HZX87AB9823KJ', {
+  idempotencyKey: 'replay_deliv_01HZX87AB9823KJ',
+});
+console.log('Replay scheduled:', replayedDelivery);`
     }
   ]}
 />
@@ -58,14 +61,18 @@ console.log('Replay scheduled:', replayedDelivery.status);`
 
 ## Bulk Replay (Disaster Recovery)
 
-If an entire destination was down for hours, you can trigger a bulk replay across all failed deliveries:
+If an entire destination was down for hours, you can trigger a bulk replay across all eligible open failed deliveries:
 
 ```bash
-curl -X POST "https://api.zyvan.dev/v1/projects/proj_live_99/dlq/bulk-replay" \
+curl -X POST "https://api.zyvan.dev/v1/dead-letters/replay-bulk" \
   -H "Authorization: Bearer zyvan_live_sec_10982347" \
+  -H "Idempotency-Key: bulk_replay_acme_20260908" \
   -H "Content-Type: application/json" \
   -d '{
-    "destination_id": "dest_acme_corp_01",
-    "failed_after": "2026-09-08T00:00:00Z"
+    "filter": {
+      "destinationId": "dest_acme_corp_01",
+      "from": "2026-09-08T00:00:00Z"
+    },
+    "limit": 500
   }'
 ```

@@ -70,10 +70,10 @@ const zyvan = new ZyvanClient({
 
 | Option | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `apiKey` | `string` | **Required** | Zyvan API key (`zyv_live_...` or `zyv_test_...`). |
-| `projectId` | `string?` | `undefined` | Default project scope attached to requests. |
+| `apiKey` | `string` | **Required** | Zyvan API key (`zyvan_live_...` or `zyvan_test_...`). |
+| `projectId` | `string?` | `undefined` | Default project scope attached via `x-project-id`. |
 | `baseUrl` | `string?` | `https://api.zyvan.dev` | Target API gateway URL. |
-| `timeoutMs` | `number?` | `10000` | HTTP request timeout in milliseconds before throwing `ZyvanTimeoutError`. |
+| `timeoutMs` | `number?` | `10000` | HTTP request timeout in milliseconds before throwing `NetworkError` (`code: 'TIMEOUT'`). |
 | `maxRetries` | `number?` | `3` | Maximum automatic retries for transient failures on safe operations. |
 | `fetch` | `Function?` | Global `fetch` | Custom `fetch` polyfill for testing or corporate HTTP proxies. |
 
@@ -99,8 +99,8 @@ const response = await zyvan.events.send({
   },
 });
 
-console.log(`Event ID: ${response.id}`);
-console.log(`Deliveries Queued: ${response.deliveryCount}`);
+console.log(`Event ID: ${response.event_id}`);
+console.log(`Status: ${response.status}`);
 console.log(`Duplicate Request: ${response.duplicate}`);
 ```
 
@@ -110,7 +110,7 @@ console.log(`Duplicate Request: ${response.duplicate}`);
 // Query events with cursor pagination and status filtering
 const page = await zyvan.events.list({
   eventType: 'payment.*',
-  status: 'DELIVERED',
+  status: 'delivered',
   limit: 50,
 });
 
@@ -119,8 +119,8 @@ for (const event of page.data) {
 }
 
 // Fetch next page using cursor
-if (page.hasMore && page.nextCursor) {
-  const nextPage = await zyvan.events.list({ cursor: page.nextCursor });
+if (page.pagination.hasMore && page.pagination.nextCursor) {
+  const nextPage = await zyvan.events.list({ cursor: page.pagination.nextCursor });
 }
 ```
 
@@ -129,45 +129,51 @@ if (page.hasMore && page.nextCursor) {
 ```typescript
 const event = await zyvan.events.get('evt_01H8X92M4Q');
 console.log(`Payload:`, event.payload);
-console.log(`Destinations matched:`, event.deliveries.length);
+for (const delivery of event.deliveries) {
+  console.log(`${delivery.destination.url}: ${delivery.status} (${delivery.attemptsCount} attempts)`);
+  for (const attempt of delivery.attempts) {
+    console.log(`  Attempt #${attempt.attemptNo}: HTTP ${attempt.statusCode} (${attempt.latencyMs}ms)`);
+  }
+}
 ```
 
 ---
 
 ## 2. Destinations Resource (`zyvan.destinations`)
 
-Manage webhook receiver endpoints, encryption secrets, custom retry policies, and rate limits.
+Manage webhook receiver endpoints, signing secrets, custom retry policies, and rate limits.
 
 ### Creating a Destination (`create`)
 
 ```typescript
 const destination = await zyvan.destinations.create({
   url: 'https://api.customer.com/webhooks/v1',
-  description: 'Customer Billing Endpoint',
+  name: 'Customer Billing Endpoint',
   eventTypes: ['payment.*', 'invoice.*'],
   rateLimit: 100, // 100 requests per second ceiling
+  concurrencyLimit: 10,
   retryPolicy: {
     maxAttempts: 6,
-    initialIntervalSec: 10,
-    backoffMultiplier: 2.0,
-    maxIntervalSec: 43200,
+    baseDelay: 10,
+    maxDelay: 3600,
   },
 });
 
 console.log(`Destination created: ${destination.id}`);
-console.log(`Signing Secret: ${destination.secret}`); // whsec_...
+
+// Zero-downtime secret rotation (returns the new secret once)
+const rotated = await zyvan.destinations.rotateSecret(destination.id);
+console.log(`New Signing Secret: ${rotated.secret}`); // whsec_...
 ```
 
 ### Testing a Destination (`test`)
 
-Dispatch a synthetic ping event to verify the endpoint is online and responsive:
+Dispatch a live signed `endpoint.ping` event to verify the endpoint is online and responsive:
 
 ```typescript
-const testResult = await zyvan.destinations.test(destination.id, {
-  eventType: 'ping',
-  payload: { ping: true },
-});
+const testResult = await zyvan.destinations.test(destination.id);
 
+console.log(`Success: ${testResult.success}`);
 console.log(`Test status: ${testResult.statusCode}`);
 console.log(`Latency: ${testResult.latencyMs}ms`);
 ```
@@ -189,28 +195,28 @@ await zyvan.destinations.delete(destination.id);
 
 ## 3. Deliveries Resource (`zyvan.deliveries`)
 
-Query delivery jobs and inspect attempt execution telemetry.
+Query paginated delivery jobs by destination (and inspect full HTTP attempt logs via `zyvan.events.get(eventId)` or `zyvan.deadLetters.get(dlqId)`):
 
-### Inspecting Attempts (`listAttempts`)
+### Listing Deliveries (`list`)
 
 ```typescript
-const { attempts } = await zyvan.deliveries.listAttempts('del_01H8X92M4Q892');
+const deliveries = await zyvan.deliveries.list(destination.id, {
+  limit: 25,
+});
 
-for (const attempt of attempts) {
-  console.log(`Attempt #${attempt.attemptNumber}:`);
-  console.log(`  Status Code: ${attempt.statusCode}`);
-  console.log(`  Duration: ${attempt.latencyMs}ms`);
-  console.log(`  Signature: ${attempt.headers['x-zyvan-signature']}`);
-  console.log(`  Response: ${attempt.responseBody}`);
+for (const delivery of deliveries.data) {
+  console.log(`${delivery.id}: ${delivery.status} (${delivery.attempts} attempts)`);
 }
 ```
 
-### Replaying a Delivery (`replay`)
+### Replaying a Failed Delivery (`deadLetters.replay`)
 
 ```typescript
-// Atomically reset delivery to PENDING
-const replayed = await zyvan.deliveries.replay('del_01H8X92M4Q892');
-console.log(`Replayed delivery status: ${replayed.status}`);
+// Atomically reset dead-lettered delivery into active delivery queue
+const replayed = await zyvan.deadLetters.replay('del_01H8X92M4Q892', {
+  idempotencyKey: 'replay_del_01H8X92M4Q892',
+});
+console.log(`Replay scheduled:`, replayed);
 ```
 
 ---
@@ -227,21 +233,26 @@ const dlq = await zyvan.deadLetters.list({
   limit: 100,
 });
 
-console.log(`Found ${dlq.total} dead-letter deliveries`);
+console.log(`Found ${dlq.data.length} dead-letter deliveries`);
 ```
 
-### Bulk Replaying Dead-Letter Events (`bulkReplay`)
+### Bulk Replaying Dead-Letter Events (`replayBulk`)
 
 ```typescript
 // Replay all events that failed during an outage window
-const result = await zyvan.deadLetters.bulkReplay({
-  destinationId: 'dst_accounting',
-  failedAfter: '2026-03-24T10:00:00Z',
-  failedBefore: '2026-03-24T14:00:00Z',
-  limit: 500,
-});
+const result = await zyvan.deadLetters.replayBulk(
+  {
+    filter: {
+      destinationId: 'dst_accounting',
+      from: '2026-03-24T10:00:00Z',
+      to: '2026-03-24T14:00:00Z',
+    },
+    limit: 500,
+  },
+  { idempotencyKey: 'bulk_replay_accounting_20260324' }
+);
 
-console.log(`Replayed ${result.replayedCount} deliveries to active queue`);
+console.log(`Replayed deliveries:`, result);
 ```
 
 ---

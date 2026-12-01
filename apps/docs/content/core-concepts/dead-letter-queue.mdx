@@ -112,9 +112,11 @@ const zyvan = new ZyvanClient({
   projectId: 'prj_live_01H8X92M4Q',
 });
 
-// Replay a specific dead-letter delivery
-const replayed = await zyvan.deliveries.replay('del_01H8X92M4Q892');
-console.log(`Delivery reset to PENDING: ${replayed.id}`);
+// Replay a specific dead-letter delivery (requires idempotency key)
+const replayed = await zyvan.deadLetters.replay('del_01H8X92M4Q892', {
+  idempotencyKey: 'replay_del_01H8X92M4Q892',
+});
+console.log(`Delivery queued for replay:`, replayed);
 ```
 
 ### 2. Bulk Replay Filtered by Destination and Date
@@ -123,14 +125,19 @@ When an endpoint was offline for 3 hours and is now back online, you can replay 
 
 ```typescript
 // Replay all events that failed for this destination during the incident
-const result = await zyvan.dlq.replay({
-  destinationId: 'dst_prod_accounting',
-  failedAfter: '2026-03-24T12:00:00Z',
-  failedBefore: '2026-03-24T15:00:00Z',
-  limit: 500, // Batch ceiling
-});
+const result = await zyvan.deadLetters.replayBulk(
+  {
+    filter: {
+      destinationId: 'dst_prod_accounting',
+      from: '2026-03-24T12:00:00Z',
+      to: '2026-03-24T15:00:00Z',
+    },
+    limit: 500, // Batch ceiling
+  },
+  { idempotencyKey: 'bulk_replay_accounting_20260324' }
+);
 
-console.log(`Replayed ${result.replayedCount} deliveries back to active queue.`);
+console.log(`Bulk replay scheduled:`, result);
 ```
 
 <Callout type="tip" title="Rate-Paced Replay Protection">

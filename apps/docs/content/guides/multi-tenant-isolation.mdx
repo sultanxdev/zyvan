@@ -41,6 +41,8 @@ await zyvan.tenants.create({
 If a tenant's receiver is failing continuously or under a DDoS attack, you can pause deliveries for just that tenant without affecting anyone else:
 
 ```bash
-curl -X POST "https://api.zyvan.dev/v1/projects/proj_live_99/tenants/tenant_nike_01/pause" \
-  -H "Authorization: Bearer zyvan_live_sec_10982347"
+curl -X PATCH "https://api.zyvan.dev/v1/tenants/cust_enterprise_nike" \
+  -H "Authorization: Bearer zyvan_live_sec_10982347" \
+  -H "Content-Type: application/json" \
+  -d '{ "status": "PAUSED" }'
 ```

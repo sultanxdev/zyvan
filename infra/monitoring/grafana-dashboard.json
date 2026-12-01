@@ -1,0 +1,90 @@
+{
+  "title": "Zyvan Webhook Infrastructure Overview",
+  "uid": "zyvan-webhook-overview",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "time": { "from": "now-1h", "to": "now" },
+  "panels": [
+    {
+      "id": 1,
+      "title": "API Request Latency p95 (seconds)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(zyvan_api_http_request_duration_seconds_bucket[5m])) by (le))",
+          "legendFormat": "API p95"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "API Error Rate (4xx / 5xx)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        {
+          "expr": "sum(rate(zyvan_api_errors_total[5m])) by (code)",
+          "legendFormat": "HTTP {{code}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "title": "Worker Delivery Attempts / sec by Outcome",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 8 },
+      "targets": [
+        {
+          "expr": "sum(rate(zyvan_worker_delivery_attempts_total[5m])) by (outcome, status_code)",
+          "legendFormat": "{{outcome}} ({{status_code}})"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "title": "Worker Delivery Latency p50 & p95 (seconds)",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 8 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.50, sum(rate(zyvan_worker_delivery_duration_seconds_bucket[5m])) by (le))",
+          "legendFormat": "Delivery p50"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum(rate(zyvan_worker_delivery_duration_seconds_bucket[5m])) by (le))",
+          "legendFormat": "Delivery p95"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "title": "Retries & Dead Letters Scheduled",
+      "type": "timeseries",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 16 },
+      "targets": [
+        {
+          "expr": "sum(rate(zyvan_worker_retries_scheduled_total[5m])) by (tier)",
+          "legendFormat": "Retry {{tier}}"
+        },
+        {
+          "expr": "sum(rate(zyvan_worker_dead_letters_total[5m])) by (reason)",
+          "legendFormat": "DLQ {{reason}}"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "title": "Outbox Unprocessed Backlog Depth",
+      "type": "stat",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 16 },
+      "targets": [
+        {
+          "expr": "zyvan_outbox_pending_total",
+          "legendFormat": "Pending Outbox Messages"
+        }
+      ]
+    }
+  ]
+}

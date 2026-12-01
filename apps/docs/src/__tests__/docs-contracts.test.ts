@@ -59,9 +59,18 @@ describe('Documentation Contract & Integrity Suite', () => {
   });
 
   describe('2. Internal Link Integrity (Zero Broken Links)', () => {
-    // Collect all valid slugs in content
+    // Collect all valid slugs in content and App Router tool pages
     const validSlugs = new Set<string>();
     validSlugs.add('/'); // Root landing page
+
+    const toolsDir = path.resolve(__dirname, '../app/tools');
+    if (fs.existsSync(toolsDir)) {
+      for (const entry of fs.readdirSync(toolsDir, { withFileTypes: true })) {
+        if (entry.isDirectory() && fs.existsSync(path.join(toolsDir, entry.name, 'page.tsx'))) {
+          validSlugs.add(`/tools/${entry.name}`);
+        }
+      }
+    }
 
     for (const file of mdxFiles) {
       const rel = path.relative(CONTENT_DIR, file).replace(/\\/g, '/');
@@ -150,6 +159,11 @@ describe('Documentation Contract & Integrity Suite', () => {
       /^v1\/dead-letters(\/.*)?$/,
       /^v1\/projects(\/.*)?$/,
       /^v1\/tenants(\/.*)?$/,
+      /^v1\/usage$/,
+      /^v1\/audit-logs$/,
+      /^v1\/billing\/plans$/,
+      /^v1\/sandbox(\/.*)?$/,
+      /^openapi\.json$/,
     ];
 
     function isRouteAllowed(rawPath: string): boolean {
@@ -165,14 +179,53 @@ describe('Documentation Contract & Integrity Suite', () => {
       expect(isRouteAllowed('v1/dead-letters/summary')).toBe(true);
       expect(isRouteAllowed('v1/tenants')).toBe(true);
       expect(isRouteAllowed('v1/projects')).toBe(true);
+      expect(isRouteAllowed('v1/usage')).toBe(true);
+      expect(isRouteAllowed('v1/audit-logs')).toBe(true);
+      expect(isRouteAllowed('v1/billing/plans')).toBe(true);
+      expect(isRouteAllowed('v1/sandbox/inboxes')).toBe(true);
+      expect(isRouteAllowed('v1/sandbox/inboxes/tok_abc')).toBe(true);
+      expect(isRouteAllowed('openapi.json')).toBe(true);
     });
 
     it('strictly forbids SSRF and unauthorized paths', () => {
       expect(isRouteAllowed('admin')).toBe(false);
       expect(isRouteAllowed('v1/internal/secrets')).toBe(false);
+      expect(isRouteAllowed('v1/api-keys')).toBe(false);
+      expect(isRouteAllowed('v1/billing/checkout')).toBe(false);
       expect(isRouteAllowed('latest/meta-data')).toBe(false);
       expect(isRouteAllowed('169.254.169.254')).toBe(false);
       expect(isRouteAllowed('../../etc/passwd')).toBe(false);
+    });
+  });
+
+  describe('5. Legacy Drift Regression Guard', () => {
+    const FORBIDDEN_PATTERNS = [
+      'zyv_live_',
+      'zyv_test_',
+      'events.create(',
+      'listAttempts(',
+      'bulkReplay(',
+      'ZyvanAuthenticationError',
+      'ZyvanApiError',
+      'ZyvanConflictError',
+      'ZyvanTimeoutError',
+      'listDeliveries(',
+      'zyvan.dlq.',
+      'deliveries.replay(',
+    ];
+
+    it('ensures no MDX files reference legacy prefixes or removed SDK methods', () => {
+      const violations: { file: string; pattern: string }[] = [];
+      for (const file of mdxFiles) {
+        const rel = path.relative(CONTENT_DIR, file);
+        const content = fs.readFileSync(file, 'utf8');
+        for (const pattern of FORBIDDEN_PATTERNS) {
+          if (content.includes(pattern)) {
+            violations.push({ file: rel, pattern });
+          }
+        }
+      }
+      expect(violations).toEqual([]);
     });
   });
 });

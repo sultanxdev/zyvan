@@ -1,23 +1,15 @@
 ---
-title: "Go Client Library"
-description: "Idiomatic Go package for interacting with Zyvan APIs and verifying webhooks in Go HTTP handlers."
+title: "Go HTTP Integration"
+description: "Interact with Zyvan's REST API and verify HMAC-SHA256 webhooks in Go using net/http and crypto/hmac."
 category: "SDKs & Tools"
 order: 3
-badge: "Official"
+badge: "HTTP Recipe"
 readTime: "4 min"
 ---
 
-# Go Client Library
+# Go HTTP Integration
 
-The `github.com/zyvan-dev/zyvan-go` package provides an idiomatic, high-concurrency Go client.
-
----
-
-## Installation
-
-```bash
-go get github.com/zyvan-dev/zyvan-go
-```
+While `@zyvan/sdk` (TypeScript/Node.js) and `@zyvan/cli` are Zyvan's first-class packages, Go services can call the REST API directly with `net/http` and validate webhook deliveries using `crypto/hmac` (a native Go module is planned for a future release).
 
 ---
 
@@ -27,30 +19,26 @@ go get github.com/zyvan-dev/zyvan-go
 package main
 
 import (
-    "context"
+    "bytes"
     "fmt"
+    "net/http"
     "os"
-
-    "github.com/zyvan-dev/zyvan-go"
 )
 
 func main() {
-    client := zyvan.NewClient(zyvan.Config{
-        APIKey:    os.Getenv("ZYVAN_API_KEY"),
-        ProjectID: "proj_live_99",
-    })
+    body := []byte(`{"type":"order.placed","idempotency_key":"ord_tx_8819","data":{"amount":12000}}`)
+    req, _ := http.NewRequest("POST", "https://api.zyvan.dev/v1/events", bytes.NewBuffer(body))
+    req.Header.Set("Authorization", "Bearer "+os.Getenv("ZYVAN_API_KEY"))
+    req.Header.Set("X-Project-Id", os.Getenv("ZYVAN_PROJECT_ID"))
+    req.Header.Set("Content-Type", "application/json")
 
-    event, err := client.Events.Send(context.Background(), zyvan.SendEventParams{
-        Type:           "order.placed",
-        IdempotencyKey: "ord_tx_8819",
-        Payload: map[string]interface{}{
-            "amount": 12000,
-        },
-    })
+    resp, err := http.DefaultClient.Do(req)
     if err != nil {
         panic(err)
     }
-
-    fmt.Println("Queued event:", event.ID)
+    defer resp.Body.Close()
+    fmt.Println("Ingestion status:", resp.Status)
 }
 ```
+
+See the [Signature Verification Guide](/guides/verify-webhook-signatures) for constant-time Go `crypto/hmac` verification code.
