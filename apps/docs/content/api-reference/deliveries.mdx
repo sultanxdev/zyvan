@@ -32,7 +32,7 @@ Retrieve paginated delivery jobs for a specific destination.
 
 ```bash
 curl -X GET "https://api.zyvan.dev/v1/destinations/dst_01H8X92M4Q01/deliveries?limit=25" \
-  -H "Authorization: Bearer zyv_live_99f2e718b..."
+  -H "Authorization: Bearer zyvan_live_99f2e718b..."
 ```
 
 ### Response (`200 OK`)
@@ -44,9 +44,8 @@ curl -X GET "https://api.zyvan.dev/v1/destinations/dst_01H8X92M4Q01/deliveries?l
       "id": "del_01H8X92M4Q892",
       "eventId": "evt_01H8X92M4Q",
       "destinationId": "dst_01H8X92M4Q01",
-      "status": "DELIVERED",
-      "attemptsCount": 1,
-      "lastStatusCode": 200,
+      "status": "delivered",
+      "attempts": 1,
       "createdAt": "2026-03-24T12:00:00Z",
       "deliveredAt": "2026-03-24T12:00:00.412Z"
     }
@@ -60,71 +59,31 @@ curl -X GET "https://api.zyvan.dev/v1/destinations/dst_01H8X92M4Q01/deliveries?l
 
 ---
 
-## 2. Inspect Delivery Attempt Logs
+## 2. Inspecting Delivery Attempt Logs
 
-<EndpointBadge method="GET" path="/v1/deliveries/:id/attempts" auth="Bearer API Key (delivery:read)" />
+Attempt-level HTTP traces (`statusCode`, `latencyMs`, `errorMessage`, `responseBody`, `attemptNo`) are returned inline on both **Event Details** and **Dead Letter Details**:
 
-Retrieve the complete forensic log of every HTTP attempt made by Zyvan workers towards the destination endpoint.
+<EndpointBadge method="GET" path="/v1/events/:id" auth="Bearer API Key (events:read)" />
 
-### Response (`200 OK`)
-
-```json
-{
-  "deliveryId": "del_01H8X92M4Q892",
-  "attempts": [
-    {
-      "id": "att_01H8X92M4Q001",
-      "attemptNumber": 1,
-      "statusCode": 504,
-      "latencyMs": 10002,
-      "errorMessage": "Gateway Timeout",
-      "responseBody": "<html><title>504 Gateway Time-out</title></html>",
-      "headers": {
-        "x-zyvan-signature": "t=1774353600,v1=99f2e718b5...",
-        "x-zyvan-timestamp": "1774353600",
-        "content-type": "application/json"
-      },
-      "attemptedAt": "2026-03-24T12:00:00Z"
-    },
-    {
-      "id": "att_01H8X92M4Q002",
-      "attemptNumber": 2,
-      "statusCode": 200,
-      "latencyMs": 84,
-      "errorMessage": null,
-      "responseBody": "{\"status\":\"ok\"}",
-      "headers": {
-        "x-zyvan-signature": "t=1774353612,v1=a1b2c3d4e5...",
-        "x-zyvan-timestamp": "1774353612",
-        "content-type": "application/json"
-      },
-      "attemptedAt": "2026-03-24T12:00:12Z"
-    }
-  ]
-}
+```bash
+curl -X GET https://api.zyvan.dev/v1/events/evt_01H8X92M4Q \
+  -H "Authorization: Bearer zyvan_live_99f2e718b..."
 ```
+
+Each entry in `data.deliveries[]` includes an `attempts[]` array ordered chronologically so you can inspect transient `5xx` timeouts alongside subsequent retry successes.
 
 ---
 
-## 3. Replay a Delivery
+## 3. Replaying Failed Deliveries
 
-<EndpointBadge method="POST" path="/v1/deliveries/:id/replay" auth="Bearer API Key (delivery:replay)" />
+To replay a dead-lettered delivery (with `Idempotency-Key` safety), use the [Dead-Letter Queue Replay API](/docs/api-reference/dlq-and-replays) or replay all failed deliveries for an event:
 
-Reset a failed or dead-lettered delivery back to `PENDING` state to be immediately picked up by an active delivery worker.
-
-### cURL Example
+<EndpointBadge method="POST" path="/v1/dead-letters/:id/replay" auth="Bearer API Key (delivery:replay)" />
 
 ```bash
-curl -X POST https://api.zyvan.dev/v1/deliveries/del_01H8X92M4Q892/replay \
-  -H "Authorization: Bearer zyv_live_99f2e718b..."
+curl -X POST https://api.zyvan.dev/v1/dead-letters/del_01H8X92M4Q892/replay \
+  -H "Authorization: Bearer zyvan_live_99f2e718b..." \
+  -H "Idempotency-Key: replay_del_01H8X92M4Q892"
 ```
 
-### Response (`200 OK`)
-
-```json
-{
-  "id": "del_01H8X92M4Q892",
-  "status": "PENDING",
-  "message": "Delivery successfully queued for replay."
-}
-```
+Alternatively, trigger an event-level replay via `POST /v1/events/:id/replay`.

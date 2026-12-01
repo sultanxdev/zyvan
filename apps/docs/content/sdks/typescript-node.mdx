@@ -314,25 +314,29 @@ const event = webhooks.constructEvent({
 ```typescript
 import {
   ZyvanError,
-  ZyvanApiError,
-  ZyvanAuthenticationError,
-  ZyvanRateLimitError,
-  ZyvanConflictError,
-  ZyvanTimeoutError,
+  AuthenticationError,
+  RateLimitError,
+  ConflictError,
+  NetworkError,
+  ServerError,
 } from '@zyvan/sdk';
 
 try {
-  await zyvan.events.send({ /* ... */ });
+  await zyvan.events.send({
+    type: 'order.completed',
+    idempotencyKey: 'tx_ord_998124_stripe',
+    payload: { orderId: 'ord_998124' },
+  });
 } catch (err) {
-  if (err instanceof ZyvanAuthenticationError) {
+  if (err instanceof AuthenticationError) {
     console.error('Invalid or expired API key');
-  } else if (err instanceof ZyvanRateLimitError) {
-    console.error(`Rate limited. Reset in ${err.retryAfterSeconds}s`);
-  } else if (err instanceof ZyvanConflictError) {
+  } else if (err instanceof RateLimitError) {
+    console.error(`Rate limited. Reset in ${err.retryAfter ?? 0}ms`);
+  } else if (err instanceof ConflictError) {
     console.error('Idempotency key collision with differing payload');
-  } else if (err instanceof ZyvanTimeoutError) {
+  } else if (err instanceof NetworkError && err.code === 'TIMEOUT') {
     console.error('Request timed out before server response');
-  } else if (err instanceof ZyvanApiError) {
+  } else if (err instanceof ServerError || err instanceof ZyvanError) {
     console.error(`API Error ${err.statusCode}: [${err.code}] ${err.message}`);
   }
 }

@@ -18,7 +18,7 @@ All requests to the Zyvan REST API must be authenticated using an API key passed
 | Environment | Base URL |
 | :--- | :--- |
 | **Production** | `https://api.zyvan.dev` |
-| **Local Development** | `http://localhost:3000` |
+| **Local Development API** | `http://localhost:4000` |
 
 ---
 
@@ -27,14 +27,14 @@ All requests to the Zyvan REST API must be authenticated using an API key passed
 Pass your secret API key with the `Bearer` scheme:
 
 ```http
-Authorization: Bearer zyv_live_99a8b7c6d5e4f3a2b1c0d9e8f7a6
+Authorization: Bearer zyvan_live_99a8b7c6d5e4f3a2b1c0d9e8f7a6
 ```
 
 ### Key Prefixes
 
 Zyvan API keys use standard prefixes to indicate their environment:
-- `zyv_live_...`: Production API keys. Events dispatched will invoke live external webhook destinations.
-- `zyv_test_...`: Sandbox / development API keys. Dispatches are isolated from production pipelines.
+- `zyvan_live_...`: Production API keys. Events dispatched will invoke live external webhook destinations.
+- `zyvan_test_...`: Sandbox / development API keys. Dispatches are scoped to test workflows.
 
 <Callout type="security" title="Protect Your API Keys">
   API keys carry full permission to publish events and configure webhook endpoints. Keep them securely stored in server environment variables (`ZYVAN_API_KEY`). Never commit them to version control or expose them in client-side browser applications.
@@ -79,10 +79,10 @@ HTTP/1.1 401 Unauthorized
 Content-Type: application/json
 
 {
-  "error": {
-    "code": "AUTHENTICATION_FAILED",
-    "message": "Invalid or missing Bearer API key in Authorization header."
-  }
+  "code": "authentication_failed",
+  "message": "Invalid or missing Bearer API key in Authorization header.",
+  "request_id": "req_01H8X94...",
+  "details": {}
 }
 ```
 
@@ -93,9 +93,9 @@ HTTP/1.1 403 Forbidden
 Content-Type: application/json
 
 {
-  "error": {
-    "code": "INSUFFICIENT_PERMISSIONS",
-    "message": "API key lacks the required 'destinations:manage' permission."
-  }
+  "code": "authorization_denied",
+  "message": "API key lacks the required 'destinations:manage' permission.",
+  "request_id": "req_01H8X94...",
+  "details": {}
 }
 ```

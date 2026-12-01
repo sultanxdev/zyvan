@@ -15,19 +15,18 @@ Zyvan uses conventional HTTP response status codes combined with structured JSON
 
 ## Standard Error Schema
 
-All `4xx` and `5xx` responses return a unified JSON envelope:
+All `4xx` and `5xx` responses return a unified top-level JSON error object:
 
 ```json
 {
-  "error": {
-    "code": "invalid_request",
-    "message": "The event 'type' parameter is required and must be a non-empty string.",
-    "statusCode": 400,
-    "requestId": "req_01H8X94...",
-    "details": [
+  "code": "invalid_request",
+  "message": "The event 'type' parameter is required and must be a non-empty string.",
+  "request_id": "req_01H8X94...",
+  "details": {
+    "issues": [
       {
-        "field": "type",
-        "message": "Expected string, received undefined"
+        "path": ["type"],
+        "message": "Required"
       }
     ]
   }
@@ -38,11 +37,10 @@ All `4xx` and `5xx` responses return a unified JSON envelope:
 
 | Field | Type | Description |
 | :--- | :--- | :--- |
-| `code` | `string` | Programmatic error identifier (e.g., `authentication_failed`, `rate_limited`). |
+| `code` | `string` | Programmatic error identifier (`invalid_request`, `authentication_failed`, `authorization_denied`, `duplicate_idempotency_key`, `quota_exceeded`, `rate_limited`, `not_found`, `conflict`, `payload_too_large`, `internal_error`). |
 | `message` | `string` | Developer-facing explanation of why the request failed. |
-| `statusCode` | `number` | The HTTP status code mirror. |
-| `requestId` | `string?` | Unique trace ID for the request. Include this when contacting Zyvan support. |
-| `details` | `array?` | Array of specific field-level validation errors, if applicable. |
+| `request_id` | `string` | Unique trace ID for the request. Include this when contacting Zyvan support. |
+| `details` | `object` | Structured validation or diagnostic metadata, if applicable. |
 
 ---
 
@@ -54,12 +52,10 @@ All `4xx` and `5xx` responses return a unified JSON envelope:
 | **`401 Unauthorized`** | `authentication_failed` | Missing, malformed, or invalid API key in `Authorization` header. | Verify `ZYVAN_API_KEY` in environment. |
 | **`403 Forbidden`** | `authorization_denied` | The API key lacks the required permission scope. | Grant the necessary permission to the key in the dashboard. |
 | **`404 Not Found`** | `not_found` | The requested project, destination, event, or tenant does not exist. | Check resource ID formatting and project scope. |
-| **`409 Conflict`** | `conflict` | Idempotency key conflict: an event with this key was already submitted with different data. | Use a unique idempotency key or do not alter the payload on retries. |
-| **`429 Too Many Requests`** | `rate_limited` | Tenant or project throughput quota exceeded. | Inspect `Retry-After` header and back off before retrying. |
-| **`500 Internal Error`** | `internal_error` | An unexpected error occurred within Zyvan infrastructure. | Safe to retry with exponential backoff if idempotency key was attached. |
-| **`502 Bad Gateway`** | `bad_gateway` | Upstream network routing or reverse proxy transient failure. | Retry with backoff. |
-| **`503 Unavailable`** | `service_unavailable` | Temporary maintenance or capacity shed. | Inspect `Retry-After` and retry. |
-| **`504 Gateway Timeout`** | `gateway_timeout` | Internal request processing timed out. | Retry with backoff. |
+| **`409 Conflict`** | `conflict` / `duplicate_idempotency_key` | Idempotency key conflict or non-open DLQ replay race. | Use a unique idempotency key or keep payload unchanged on retries. |
+| **`413 Payload Too Large`** | `payload_too_large` | Event payload exceeded the 256KB body cap. | Trim event payload before publishing. |
+| **`429 Too Many Requests`** | `rate_limited` / `quota_exceeded` | Rate limit or monthly plan event quota exceeded. | Back off on `Retry-After` or upgrade plan quota. |
+| **`500 Internal Error`** | `internal_error` | An unexpected error occurred within Zyvan infrastructure. | Safe to retry with exponential backoff if `Idempotency-Key` is attached. |
 
 ---
 
@@ -73,11 +69,10 @@ Content-Type: application/json
 Retry-After: 3
 
 {
-  "error": {
-    "code": "rate_limited",
-    "message": "Tenant rate limit of 100 req/s exceeded. Please back off.",
-    "statusCode": 429
-  }
+  "code": "rate_limited",
+  "message": "Rate limit exceeded. Please back off and retry.",
+  "request_id": "req_01H8X94...",
+  "details": {}
 }
 ```
 

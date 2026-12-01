@@ -49,7 +49,7 @@ Register a new webhook target URL. Zyvan automatically generates an AES-256 encr
 
 ```bash
 curl -X POST https://api.zyvan.dev/v1/destinations \
-  -H "Authorization: Bearer zyv_live_99f2e718b..." \
+  -H "Authorization: Bearer zyvan_live_99f2e718b..." \
   -H "Content-Type: application/json" \
   -d '{
     "url": "https://api.customer.com/webhooks",
@@ -92,7 +92,7 @@ Retrieve all registered destinations for the organization or project.
 
 ```bash
 curl -X GET https://api.zyvan.dev/v1/destinations \
-  -H "Authorization: Bearer zyv_live_99f2e718b..."
+  -H "Authorization: Bearer zyvan_live_99f2e718b..."
 ```
 
 ### Response (`200 OK`)
@@ -124,7 +124,7 @@ Pause or resume outgoing delivery jobs for a specific destination without deleti
 
 ```bash
 curl -X POST https://api.zyvan.dev/v1/destinations/dst_01H8X92M4Q01/pause \
-  -H "Authorization: Bearer zyv_live_99f2e718b..."
+  -H "Authorization: Bearer zyvan_live_99f2e718b..."
 ```
 
 ### Resume Destination
@@ -133,39 +133,44 @@ curl -X POST https://api.zyvan.dev/v1/destinations/dst_01H8X92M4Q01/pause \
 
 ```bash
 curl -X POST https://api.zyvan.dev/v1/destinations/dst_01H8X92M4Q01/resume \
-  -H "Authorization: Bearer zyv_live_99f2e718b..."
+  -H "Authorization: Bearer zyvan_live_99f2e718b..."
 ```
 
 ---
 
-## 4. Test a Destination Endpoint
+## 4. Rotate Signing Secret (Zero-Downtime)
+
+<EndpointBadge method="POST" path="/v1/destinations/:id/rotate-secret" auth="Bearer API Key (destinations:manage)" />
+
+Generate a new HMAC signing secret (`whsec_...`) while preserving the previous secret reference so outbound deliveries carry both `X-Zyvan-Signature` and `X-Zyvan-Signature-Previous` during rotation.
+
+```bash
+curl -X POST https://api.zyvan.dev/v1/destinations/dst_01H8X92M4Q01/rotate-secret \
+  -H "Authorization: Bearer zyvan_live_99f2e718b..."
+```
+
+---
+
+## 5. Test a Destination Endpoint
 
 <EndpointBadge method="POST" path="/v1/destinations/:id/test" auth="Bearer API Key (destinations:manage)" />
 
-Send a synthetic test ping to verify connectivity and validate that the customer's server correctly acknowledges requests with `200 OK`.
+Send a live signed `endpoint.ping` webhook directly to verify TLS connectivity, HMAC verification, and response timing (`200 OK`).
 
-### Request Body
-
-```json
-{
-  "eventType": "ping",
-  "payload": {
-    "ping": true,
-    "timestamp": 1774353600
-  }
-}
+```bash
+curl -X POST https://api.zyvan.dev/v1/destinations/dst_01H8X92M4Q01/test \
+  -H "Authorization: Bearer zyvan_live_99f2e718b..."
 ```
 
 ### Response (`200 OK`)
 
 ```json
 {
-  "success": true,
-  "statusCode": 200,
-  "latencyMs": 42,
-  "responseHeaders": {
-    "content-type": "application/json"
-  },
-  "responseBody": "{\"received\":true}"
+  "data": {
+    "success": true,
+    "statusCode": 200,
+    "latencyMs": 42,
+    "destinationUrl": "https://api.customer.com/webhooks/v1"
+  }
 }
 ```

@@ -25,7 +25,7 @@ Ingest a webhook event with guaranteed at-least-once delivery and database-backe
 
 | Header | Type | Required | Description |
 | :--- | :--- | :--- | :--- |
-| `Authorization` | `string` | **Yes** | `Bearer zyv_live_...` |
+| `Authorization` | `string` | **Yes** | `Bearer zyvan_live_...` |
 | `Content-Type` | `string` | **Yes** | `application/json` |
 | `Idempotency-Key` | `string` | Recommended | Unique request key for 24-hour deduplication. |
 | `x-project-id` | `string` | Optional | Target project scope. |
@@ -54,7 +54,7 @@ Ingest a webhook event with guaranteed at-least-once delivery and database-backe
 
 ```bash
 curl -X POST https://api.zyvan.dev/v1/events \
-  -H "Authorization: Bearer zyv_live_99f2e718b..." \
+  -H "Authorization: Bearer zyvan_live_99f2e718b..." \
   -H "Content-Type: application/json" \
   -H "Idempotency-Key: tx_ord_998124_stripe" \
   -d '{
@@ -104,7 +104,7 @@ Retrieve a paginated list of ingested events with status and type filtering.
 
 ```bash
 curl -X GET "https://api.zyvan.dev/v1/events?eventType=order.*&limit=20" \
-  -H "Authorization: Bearer zyv_live_99f2e718b..."
+  -H "Authorization: Bearer zyvan_live_99f2e718b..."
 ```
 
 ### Response (`200 OK`)
@@ -139,7 +139,7 @@ Retrieve full event information including payload and delivery timeline.
 
 ```bash
 curl -X GET https://api.zyvan.dev/v1/events/evt_01H8X92M4Q9823KJ \
-  -H "Authorization: Bearer zyv_live_99f2e718b..."
+  -H "Authorization: Bearer zyvan_live_99f2e718b..."
 ```
 
 ### Response (`200 OK`)

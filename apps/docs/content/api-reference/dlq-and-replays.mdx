@@ -38,7 +38,7 @@ Retrieve paginated dead-letter records. By default, only unresolved (`status=ope
 
 ```bash
 curl -X GET "https://api.zyvan.dev/v1/dead-letters?destinationId=dst_accounting&limit=25" \
-  -H "Authorization: Bearer zyv_live_99f2e718b..."
+  -H "Authorization: Bearer zyvan_live_99f2e718b..."
 ```
 
 ### Response (`200 OK`)
@@ -106,7 +106,7 @@ Replay a single dead-letter delivery. The delivery state transitions to `PENDING
 
 ```bash
 curl -X POST https://api.zyvan.dev/v1/dead-letters/del_01H8X92M4Q892/replay \
-  -H "Authorization: Bearer zyv_live_99f2e718b..."
+  -H "Authorization: Bearer zyvan_live_99f2e718b..."
 ```
 
 ### Response (`200 OK`)
@@ -148,7 +148,7 @@ Trigger bulk replay for all open dead letters matching criteria. Replays are aut
 
 ```bash
 curl -X POST https://api.zyvan.dev/v1/dead-letters/replay-bulk \
-  -H "Authorization: Bearer zyv_live_99f2e718b..." \
+  -H "Authorization: Bearer zyvan_live_99f2e718b..." \
   -H "Content-Type: application/json" \
   -d '{
     "destinationId": "dst_accounting",
