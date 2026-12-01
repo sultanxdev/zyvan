@@ -19,7 +19,8 @@ function mapScopeToPermission(scope: string): { resource: Resource; action: Acti
   else if (res === 'deliveries' || res === 'delivery') resource = 'deliveries';
   else if (res === 'api_keys' || res === 'api-keys') resource = 'api_keys';
   else if (res === 'replay') resource = 'replay';
-  else if (res === 'tenants' || res === 'organizations') resource = 'organizations';
+  else if (res === 'tenants') resource = 'projects';
+  else if (res === 'organizations') resource = 'organizations';
   else if (res === 'members') resource = 'members';
   else if (res === 'audit_logs') resource = 'audit_logs';
 

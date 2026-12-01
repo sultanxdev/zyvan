@@ -29,6 +29,7 @@ const ERROR_STATUS_MAP: Record<ErrorCode, number> = {
   authentication_failed: 401,
   authorization_denied: 403,
   duplicate_idempotency_key: 409,
+  quota_exceeded: 402,
   rate_limited: 429,
   not_found: 404,
   conflict: 409,

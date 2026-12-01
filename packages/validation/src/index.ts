@@ -9,7 +9,7 @@ import { z } from 'zod';
 // ─── Enums ───────────────────────────────────────────────────
 
 export const ProjectStatusEnum = z.enum(['active', 'disabled']);
-export const TenantStatusEnum = z.enum(['active', 'paused', 'disabled']);
+export const TenantStatusEnum = z.enum(['active', 'paused', 'suspended']);
 export const EventStatusEnum = z.enum([
   'queued',
   'delivering',
@@ -94,7 +94,9 @@ export type UpdateProjectInput = z.infer<typeof UpdateProjectSchema>;
 export const API_KEY_SCOPES = [
   'events:write',
   'events:read',
+  'destinations:read',
   'destinations:manage',
+  'tenants:read',
   'tenants:manage',
   'api-keys:manage',
   'projects:read',
@@ -102,6 +104,8 @@ export const API_KEY_SCOPES = [
   'usage:read',
   'delivery:read',
   'deliveries:read',
+  'deliveries:manage',
+  'audit_logs:read',
 ] as const;
 
 export const CreateApiKeySchema = z.object({
@@ -115,17 +119,20 @@ export type CreateApiKeyInput = z.infer<typeof CreateApiKeySchema>;
 // ─── Tenant Schemas ──────────────────────────────────────────
 
 export const CreateTenantSchema = z.object({
-  externalId: z.string().min(1).max(255),
-  name: z.string().min(1).max(255),
-  concurrencyLimit: z.number().int().min(1).max(100).optional().default(5),
-  rateLimit: z.number().int().min(1).max(10000).optional().default(100),
+  projectId: z.string().uuid().optional(),
+  externalId: z.string().trim().min(1).max(255),
+  name: z.string().trim().min(1).max(255),
+  concurrencyLimit: z.number().int().min(1).max(100).optional().default(10),
+  rateLimit: z.number().int().min(1).max(10000).optional().default(50),
+  metadata: z.record(z.unknown()).optional().default({}),
 });
 
 export const UpdateTenantSchema = z.object({
-  name: z.string().min(1).max(255).optional(),
+  name: z.string().trim().min(1).max(255).optional(),
   concurrencyLimit: z.number().int().min(1).max(100).optional(),
   rateLimit: z.number().int().min(1).max(10000).optional(),
   status: TenantStatusEnum.optional(),
+  metadata: z.record(z.unknown()).optional(),
 });
 
 export type CreateTenantInput = z.infer<typeof CreateTenantSchema>;
@@ -140,35 +147,64 @@ export const RetryPolicySchema = z.object({
 });
 
 export const CreateDestinationSchema = z.object({
+  projectId: z.string().uuid().optional(),
   tenantId: z.string().uuid().optional(),
+  name: z.string().trim().min(1).max(255).optional(),
   url: z.string().url().max(2048),
+  eventTypes: z.array(z.string().trim().min(1).max(255)).max(100).optional().default([]),
   secret: z.string().min(16).max(512).optional(),
   retryPolicy: RetryPolicySchema.optional().default({}),
   rateLimit: z.number().int().min(1).max(1000).optional().default(20),
+  concurrencyLimit: z.number().int().min(1).max(100).optional().default(5),
 });
 
 export const UpdateDestinationSchema = z.object({
+  name: z.string().trim().min(1).max(255).optional(),
+  tenantId: z.string().uuid().nullable().optional(),
   url: z.string().url().max(2048).optional(),
+  eventTypes: z.array(z.string().trim().min(1).max(255)).max(100).optional(),
   secret: z.string().min(16).max(512).optional(),
   retryPolicy: RetryPolicySchema.optional(),
   rateLimit: z.number().int().min(1).max(1000).optional(),
+  concurrencyLimit: z.number().int().min(1).max(100).optional(),
+});
+
+export const RotateSecretSchema = z.object({
+  secret: z.string().min(16).max(512).optional(),
 });
 
 export type RetryPolicy = z.infer<typeof RetryPolicySchema>;
 export type CreateDestinationInput = z.infer<typeof CreateDestinationSchema>;
 export type UpdateDestinationInput = z.infer<typeof UpdateDestinationSchema>;
+export type RotateSecretInput = z.infer<typeof RotateSecretSchema>;
 
 // ─── Event Schemas ───────────────────────────────────────────
 
 export const CreateEventSchema = z.object({
   type: z.string().min(1).max(255),
-  tenant_id: z.string().min(1).max(255),
+  tenant_id: z.string().min(1).max(255).optional(),
   idempotency_key: z.string().min(1).max(255),
   data: z.record(z.unknown()).optional().default({}),
   headers: z.record(z.string()).optional().default({}),
 });
 
 export type CreateEventInput = z.infer<typeof CreateEventSchema>;
+
+// ─── Sandbox Inbox Schemas ───────────────────────────────────
+
+export const CreateSandboxInboxSchema = z.object({
+  name: z.string().trim().min(1).max(255).optional().default('Ephemeral Webhook Inbox'),
+  responseStatus: z.number().int().min(100).max(599).optional().default(200),
+  responseDelayMs: z.number().int().min(0).max(10000).optional().default(0),
+  responseBody: z.string().max(16384).optional().default('{"ok":true}'),
+  signingSecret: z.string().max(512).optional(),
+  ttlHours: z.number().int().min(1).max(168).optional().default(24),
+});
+
+export const UpdateSandboxInboxSchema = CreateSandboxInboxSchema.partial();
+
+export type CreateSandboxInboxInput = z.infer<typeof CreateSandboxInboxSchema>;
+export type UpdateSandboxInboxInput = z.infer<typeof UpdateSandboxInboxSchema>;
 
 // ─── Replay Schema ───────────────────────────────────────────
 
@@ -360,6 +396,7 @@ export const ERROR_CODES = [
   'authentication_failed',
   'authorization_denied',
   'duplicate_idempotency_key',
+  'quota_exceeded',
   'rate_limited',
   'not_found',
   'conflict',
