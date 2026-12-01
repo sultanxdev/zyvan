@@ -2,6 +2,7 @@
 
 import React, { useState, useCallback } from 'react';
 import Link from 'next/link';
+import { DOCS_BASE_PATH } from '@/lib/constants';
 import { Server, RefreshCw, Copy, Check, ArrowLeft, Trash2, CheckCircle2 } from 'lucide-react';
 
 interface SandboxData {
@@ -33,7 +34,7 @@ export default function WebhookInboxPage() {
     setLoading(true);
     setError(null);
     try {
-      const res = await fetch('/api/proxy/v1/sandbox/inboxes', {
+      const res = await fetch(`${DOCS_BASE_PATH}/api/proxy/v1/sandbox/inboxes`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: 'Docs Ephemeral Webhook Inspector' }),
@@ -52,7 +53,7 @@ export default function WebhookInboxPage() {
     if (!inbox) return;
     setLoading(true);
     try {
-      const res = await fetch(`/api/proxy/v1/sandbox/inboxes/${encodeURIComponent(inbox.token)}`);
+      const res = await fetch(`${DOCS_BASE_PATH}/api/proxy/v1/sandbox/inboxes/${encodeURIComponent(inbox.token)}`);
       const json = await res.json();
       if (res.ok && json.data) {
         setInbox(json.data);
@@ -64,7 +65,7 @@ export default function WebhookInboxPage() {
 
   const setStatus = async (status: number) => {
     if (!inbox) return;
-    const res = await fetch(`/api/proxy/v1/sandbox/inboxes/${encodeURIComponent(inbox.token)}`, {
+    const res = await fetch(`${DOCS_BASE_PATH}/api/proxy/v1/sandbox/inboxes/${encodeURIComponent(inbox.token)}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ responseStatus: status }),
@@ -77,7 +78,7 @@ export default function WebhookInboxPage() {
 
   const clearRequests = async () => {
     if (!inbox) return;
-    await fetch(`/api/proxy/v1/sandbox/inboxes/${encodeURIComponent(inbox.token)}/requests`, {
+    await fetch(`${DOCS_BASE_PATH}/api/proxy/v1/sandbox/inboxes/${encodeURIComponent(inbox.token)}/requests`, {
       method: 'DELETE',
     });
     await refreshInbox();

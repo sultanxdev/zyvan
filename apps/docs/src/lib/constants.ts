@@ -1,9 +1,12 @@
-const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
-const apiUrl =
+const appUrl = (process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000').replace(/\/+$/, '');
+const apiUrl = (
   process.env.NEXT_PUBLIC_API_URL ||
   process.env.DOCS_API_BASE_URL ||
-  'http://localhost:4000';
-const docsUrl = process.env.NEXT_PUBLIC_DOCS_URL || 'http://localhost:3001';
+  'http://localhost:4000'
+).replace(/\/+$/, '');
+const docsUrl = (process.env.NEXT_PUBLIC_DOCS_URL || 'http://localhost:3001/docs').replace(/\/+$/, '');
+
+export const DOCS_BASE_PATH = process.env.NEXT_PUBLIC_DOCS_BASE_PATH ?? '/docs';
 
 export const SITE_CONFIG = {
   name: 'Zyvan Docs',
@@ -16,8 +19,10 @@ export const SITE_CONFIG = {
 
 export const DOCS_LINKS = {
   github: process.env.NEXT_PUBLIC_GITHUB_URL || 'https://github.com/sultanxdev/zyvan',
-  dashboard: `${appUrl.replace(/\/$/, '')}/dashboard`,
+  dashboard: `${appUrl}/dashboard`,
   api: apiUrl,
+  status: `${apiUrl}/ready`,
+  discord: process.env.NEXT_PUBLIC_DISCORD_URL || 'https://discord.gg/zyvan',
   docs: docsUrl,
   npm: 'https://www.npmjs.com/package/@zyvan/sdk',
 };

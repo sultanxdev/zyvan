@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { DOCS_BASE_PATH } from '@/lib/constants';
 import {
   Terminal,
   Play,
@@ -207,7 +208,7 @@ export function ApiPlayground() {
       }
 
       const normalizedPath = customPath.startsWith('/') ? customPath : `/${customPath}`;
-      const proxyUrl = `/api/proxy${normalizedPath}`;
+      const proxyUrl = `${DOCS_BASE_PATH}/api/proxy${normalizedPath}`;
 
       const res = await fetch(proxyUrl, {
         method: activePreset.method,

@@ -1,8 +1,10 @@
 import type { NextConfig } from 'next';
 
+const basePath = process.env.DOCS_BASE_PATH ?? '/docs';
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
-  // Ensure markdown/content parsing works smoothly
+  ...(basePath ? { basePath } : {}),
   serverExternalPackages: ['gray-matter'],
 };
 
