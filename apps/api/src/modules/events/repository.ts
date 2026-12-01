@@ -11,6 +11,8 @@ import type { Event, EventStatus, Delivery, OutboxMessage } from '@zyvan/db';
 export interface CreateEventData {
   organizationId: string;
   projectId: string;
+  tenantId?: string | null;
+  externalTenantId?: string | null;
   eventType: string;
   idempotencyKey: string;
   payload: any;
@@ -20,6 +22,7 @@ export interface CreateEventData {
 export interface EventFilters {
   organizationId: string;
   projectId?: string;
+  tenantId?: string;
   eventType?: string;
   status?: EventStatus;
   from?: Date;
@@ -31,7 +34,7 @@ export interface EventFilters {
 
 export interface EventWithDeliveries extends Event {
   deliveries: (Delivery & {
-    destination: { id: string; url: string; name?: string };
+    destination: { id: string; url: string; name?: string | null };
     attempts: Array<{
       id: string;
       attemptNo: number;
@@ -51,10 +54,6 @@ export interface CreateEventResult {
   outboxMessages: OutboxMessage[];
 }
 
-/**
- * Create a new event with delivery records and transactional outbox messages in a single transaction.
- * Returns the created event, deliveries, and outbox messages.
- */
 export async function createWithDeliveries(
   data: CreateEventData,
   destinationIds: string[]
@@ -62,11 +61,12 @@ export async function createWithDeliveries(
   const prisma = getPrismaClient();
 
   return prisma.$transaction(async (tx) => {
-    // Insert event — UNIQUE constraint on (projectId, idempotencyKey)
     const event = await tx.event.create({
       data: {
         organizationId: data.organizationId,
         projectId: data.projectId,
+        ...(data.tenantId ? { tenantId: data.tenantId } : {}),
+        ...(data.externalTenantId ? { externalTenantId: data.externalTenantId } : {}),
         eventType: data.eventType,
         idempotencyKey: data.idempotencyKey,
         payload: data.payload,
@@ -75,7 +75,6 @@ export async function createWithDeliveries(
       },
     });
 
-    // Create one Delivery and one OutboxMessage per destination with organizationId
     const deliveries: Delivery[] = [];
     const outboxMessages: OutboxMessage[] = [];
     for (const destId of destinationIds) {
@@ -103,9 +102,6 @@ export async function createWithDeliveries(
   });
 }
 
-/**
- * Find an event by its idempotency key within a project.
- */
 export async function findByIdempotencyKey(
   projectId: string,
   idempotencyKey: string
@@ -121,9 +117,6 @@ export async function findByIdempotencyKey(
   });
 }
 
-/**
- * Find an event by ID scoped to organization and project.
- */
 export async function findById(
   id: string,
   organizationId: string
@@ -134,7 +127,7 @@ export async function findById(
     include: {
       deliveries: {
         include: {
-          destination: { select: { id: true, url: true } },
+          destination: { select: { id: true, url: true, name: true } },
           attempts: {
             orderBy: { attemptNo: 'asc' },
             select: {
@@ -155,14 +148,20 @@ export async function findById(
   }) as unknown as EventWithDeliveries | null;
 }
 
-/**
- * List events with cursor-based pagination and filters scoped to organization.
- */
-export async function listWithFilters(filters: EventFilters): Promise<{ events: Event[]; nextCursor: string | null }> {
+export async function listWithFilters(
+  filters: EventFilters
+): Promise<{ events: Event[]; nextCursor: string | null }> {
   const prisma = getPrismaClient();
 
   const where: any = { organizationId: filters.organizationId };
   if (filters.projectId) where.projectId = filters.projectId;
+  if (filters.tenantId) {
+    where.OR = [
+      ...(where.OR || []),
+      { tenantId: filters.tenantId },
+      { externalTenantId: filters.tenantId },
+    ];
+  }
   if (filters.eventType) where.eventType = filters.eventType;
   if (filters.status) where.status = filters.status;
   if (filters.from || filters.to) {
@@ -171,10 +170,15 @@ export async function listWithFilters(filters: EventFilters): Promise<{ events: 
     if (filters.to) where.createdAt.lte = filters.to;
   }
   if (filters.search) {
-    where.OR = [
-      { id: { contains: filters.search } },
-      { eventType: { contains: filters.search, mode: 'insensitive' } },
-      { idempotencyKey: { contains: filters.search, mode: 'insensitive' } },
+    where.AND = [
+      ...(where.AND || []),
+      {
+        OR: [
+          { id: { contains: filters.search } },
+          { eventType: { contains: filters.search, mode: 'insensitive' } },
+          { idempotencyKey: { contains: filters.search, mode: 'insensitive' } },
+        ],
+      },
     ];
   }
 
@@ -182,6 +186,19 @@ export async function listWithFilters(filters: EventFilters): Promise<{ events: 
 
   const events = await prisma.event.findMany({
     where,
+    include: {
+      deliveries: {
+        select: {
+          id: true,
+          destinationId: true,
+          status: true,
+          attemptCount: true,
+          lastStatusCode: true,
+          destination: { select: { id: true, url: true, name: true } },
+        },
+        orderBy: { createdAt: 'asc' },
+      },
+    },
     orderBy: { createdAt: 'desc' },
     take,
     ...(filters.cursor ? { cursor: { id: filters.cursor }, skip: 1 } : {}),
@@ -196,9 +213,6 @@ export async function listWithFilters(filters: EventFilters): Promise<{ events: 
   };
 }
 
-/**
- * Update the status of an event.
- */
 export async function updateStatus(id: string, status: EventStatus): Promise<Event> {
   const prisma = getPrismaClient();
   return prisma.event.update({

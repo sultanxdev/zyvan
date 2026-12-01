@@ -292,6 +292,9 @@ importers:
       '@zyvan/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@zyvan/email':
+        specifier: workspace:*
+        version: link:../../packages/email
       '@zyvan/logger':
         specifier: workspace:*
         version: link:../../packages/logger

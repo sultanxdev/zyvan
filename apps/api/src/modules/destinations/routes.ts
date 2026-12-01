@@ -16,13 +16,14 @@ import * as controller from './controller';
 const router = Router();
 
 router.post('/', authorize('destinations:manage'), controller.createDestination);
-router.get('/', authorize('destinations:manage'), controller.listDestinations);
-router.get('/:id', authorize('destinations:manage'), controller.getDestination);
+router.get('/', authorize('destinations:read'), controller.listDestinations);
+router.get('/:id', authorize('destinations:read'), controller.getDestination);
 router.patch('/:id', authorize('destinations:manage'), controller.updateDestination);
 router.delete('/:id', authorize('destinations:manage'), controller.deleteDestination);
 
 router.post('/:id/pause', authorize('destinations:manage'), controller.pauseDestination);
 router.post('/:id/resume', authorize('destinations:manage'), controller.resumeDestination);
+router.post('/:id/rotate-secret', authorize('destinations:manage'), controller.rotateDestinationSecret);
 router.post('/:id/test', authorize('destinations:manage'), controller.testDestination);
 
 export { router as destinationRoutes };

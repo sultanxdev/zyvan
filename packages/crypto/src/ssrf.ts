@@ -107,6 +107,20 @@ export function isPrivateOrUnsafeIP(ip: string): boolean {
  * Checks ALL resolved IP addresses. If ANY address is private or reserved,
  * rejects the destination to prevent DNS-rebinding attacks.
  */
+function isExplicitTestAllowlistedHost(hostname: string): boolean {
+  if (
+    process.env.NODE_ENV === 'production' ||
+    process.env.ALLOW_TEST_LOCALHOST_WEBHOOKS !== 'true'
+  ) {
+    return false;
+  }
+  const allowlist = (process.env.ZYVAN_SSRF_ALLOWLIST_HOSTS || '')
+    .split(',')
+    .map((h) => h.trim().toLowerCase())
+    .filter(Boolean);
+  return allowlist.includes(hostname.toLowerCase());
+}
+
 export async function validateDestinationUrl(rawUrl: string): Promise<ValidatedDestination> {
   let parsedUrl: URL;
   try {
@@ -124,6 +138,14 @@ export async function validateDestinationUrl(rawUrl: string): Promise<ValidatedD
   }
 
   const hostname = parsedUrl.hostname.toLowerCase();
+
+  if (isExplicitTestAllowlistedHost(hostname)) {
+    return {
+      resolvedIp: net.isIP(hostname) ? hostname : '127.0.0.1',
+      isIpv6: net.isIPv6(hostname),
+      parsedUrl,
+    };
+  }
 
   if (
     hostname === 'localhost' ||

@@ -27,6 +27,12 @@ import {
   DEFAULT_CONCURRENCY_LIMIT,
 } from './destination-concurrency';
 import { checkRateLimit } from './destination-rate-limiter';
+import { recordDestinationSuccess, recordDestinationFailure } from './circuit-breaker';
+import {
+  recordDeliveryAttempt,
+  recordRetryScheduled,
+  recordDeadLetter,
+} from '../lib/metrics';
 import type { DeliveryJobMessage } from '@zyvan/queue';
 
 export type { DeliveryJobMessage as DeliveryJob };
@@ -72,7 +78,11 @@ export async function processDelivery(
   const delivery = await prisma.delivery.findUnique({
     where: { id: job.deliveryId },
     include: {
-      event: true,
+      event: {
+        include: {
+          tenant: true,
+        },
+      },
       destination: {
         include: {
           organization: { select: { id: true, name: true } },
@@ -186,7 +196,7 @@ export async function processDelivery(
     return true; // Ack
   }
 
-  // ─── 4b. Check destination rate limit ────────────────────
+  // ─── 4b. Check destination & tenant rate limits ───────────
   const rateLimit = destination.rateLimit || 50;
   const rateCheck = await checkRateLimit(destination.id, rateLimit);
   if (!rateCheck.allowed) {
@@ -205,7 +215,27 @@ export async function processDelivery(
     return true; // Ack original — safely rescheduled
   }
 
-  // ─── 4c. Acquire destination concurrency slot lease ──────
+  const eventTenant = (event as any).tenant;
+  if (eventTenant?.rateLimit) {
+    const tenantRateCheck = await checkRateLimit(`tenant:${eventTenant.id}`, eventTenant.rateLimit);
+    if (!tenantRateCheck.allowed) {
+      logger.warn(
+        { tenantId: eventTenant.id, limit: eventTenant.rateLimit },
+        'Tenant rate limit reached — rescheduling to 10s retry queue'
+      );
+      await publishTieredRetryJobConfirmed(
+        { deliveryId: delivery.id, attemptNo: job.attemptNo },
+        'zyvan.delivery.retry.10s'
+      );
+      await prisma.delivery.update({
+        where: { id: delivery.id },
+        data: { status: 'retrying', leaseExpiresAt: null },
+      });
+      return true;
+    }
+  }
+
+  // ─── 4c. Acquire destination (& optional tenant) concurrency leases ──
   const concurrencyLimit = (destination as any).concurrencyLimit || DEFAULT_CONCURRENCY_LIMIT;
   const slotLease = await acquireSlotLease(destination.id, concurrencyLimit);
   if (!slotLease.acquired) {
@@ -224,6 +254,26 @@ export async function processDelivery(
     return true; // Ack original — safely rescheduled
   }
 
+  const tenantLease = eventTenant?.concurrencyLimit
+    ? await acquireSlotLease(`tenant:${eventTenant.id}`, eventTenant.concurrencyLimit)
+    : null;
+  if (tenantLease && !tenantLease.acquired) {
+    await releaseSlotLease(slotLease.slotKey, slotLease.token);
+    logger.warn(
+      { tenantId: eventTenant.id, limit: eventTenant.concurrencyLimit },
+      'Tenant concurrency limit reached — rescheduling to 10s retry queue'
+    );
+    await publishTieredRetryJobConfirmed(
+      { deliveryId: delivery.id, attemptNo: job.attemptNo },
+      'zyvan.delivery.retry.10s'
+    );
+    await prisma.delivery.update({
+      where: { id: delivery.id },
+      data: { status: 'retrying', leaseExpiresAt: null },
+    });
+    return true;
+  }
+
   try {
     // ─── 5. Record attempt ───────────────────────────────────
     const attemptNo = job.attemptNo;
@@ -234,6 +284,17 @@ export async function processDelivery(
 
   // ─── 6. Send webhook via HTTP client ─────────────────────
   const payload = JSON.stringify(event.payload);
+  const customHeaders: Record<string, string> = {};
+  if (event.headers && typeof event.headers === 'object' && !Array.isArray(event.headers)) {
+    for (const [k, v] of Object.entries(event.headers as Record<string, unknown>)) {
+      if (typeof v === 'string') {
+        customHeaders[k] = v;
+      }
+    }
+  }
+  if (event.eventType) {
+    customHeaders['X-Zyvan-Event'] = event.eventType;
+  }
 
   const result = await sendWebhook({
     url: destination.url,
@@ -241,10 +302,14 @@ export async function processDelivery(
     deliveryId: delivery.id,
     eventId: event.id,
     encryptedSecret: destination.secretRef,
+    encryptedPreviousSecret: (destination as any).previousSecretRef ?? null,
     encryptionKey,
     hmacVersion,
+    extraHeaders: customHeaders,
     timeoutMs: HTTP_TIMEOUT_MS,
   });
+
+  recordDeliveryAttempt(result.outcome, result.statusCode, result.latencyMs);
 
   // ─── 7. Complete immutable attempt record ────────────────
   await completeAttempt(attempt.id, {
@@ -271,6 +336,7 @@ export async function processDelivery(
 
   // A. SUCCESS (HTTP 2xx)
   if (result.success) {
+    await recordDestinationSuccess(destination.id);
     if (delivery.replay) {
       const txOps: any[] = [
         prisma.delivery.update({
@@ -355,6 +421,14 @@ export async function processDelivery(
     result.outcome as 'failed' | 'timeout' | 'error',
     result.statusCode
   );
+
+  await recordDestinationFailure({
+    destinationId: destination.id,
+    destinationUrl: destination.url,
+    organizationId: delivery.organizationId,
+    organizationName: destination.organization?.name || 'Zyvan Workspace',
+    logger,
+  });
 
   if (failureClass === 'terminal') {
     logger.info(
@@ -442,6 +516,7 @@ export async function processDelivery(
       tier.queue
     );
 
+    recordRetryScheduled(tier.tier, result.outcome);
     logger.info(
       {
         deliveryId: delivery.id,
@@ -463,6 +538,9 @@ export async function processDelivery(
     return false; // Nack with requeue so message is redelivered
   }
 } finally {
+  if (tenantLease) {
+    await releaseSlotLease(tenantLease.slotKey, tenantLease.token);
+  }
   await releaseSlotLease(slotLease.slotKey, slotLease.token);
 }
 }
@@ -478,6 +556,7 @@ export async function moveToDLQ(
   prisma: any
 ): Promise<void> {
   const { delivery, reason, errorMessage, statusCode, attemptCount, replay } = params;
+  recordDeadLetter(reason);
 
   if (replay) {
     const txOps: any[] = [

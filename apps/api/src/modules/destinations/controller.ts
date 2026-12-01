@@ -5,22 +5,43 @@
 // ─────────────────────────────────────────────────────────────
 
 import { Request, Response, NextFunction } from 'express';
-import { CreateDestinationSchema, UpdateDestinationSchema } from '@zyvan/validation';
+import {
+  CreateDestinationSchema,
+  UpdateDestinationSchema,
+  RotateSecretSchema,
+} from '@zyvan/validation';
+import { getPrismaClient } from '@zyvan/db';
 import * as destinationService from './service';
 
-/**
- * POST /v1/destinations
- * Create a new destination within caller's organization.
- */
 export async function createDestination(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const orgId = req.auth!.organizationId;
     const parsed = CreateDestinationSchema.parse(req.body);
 
-    const projectId =
+    let projectId =
+      parsed.projectId ||
       (req.body.projectId as string) ||
       (req.auth as any).projectId ||
-      parsed.tenantId; // fallback for backwards compatibility
+      (req.headers['x-project-id'] as string);
+
+    if (!projectId) {
+      const prisma = getPrismaClient();
+      const firstProject = await prisma.project.findFirst({
+        where: { organizationId: orgId },
+        orderBy: { createdAt: 'asc' },
+      });
+      projectId = firstProject?.id;
+    }
+
+    if (!projectId) {
+      res.status(400).json({
+        code: 'invalid_request',
+        message: 'A project is required before creating a destination',
+        request_id: req.requestId || 'unknown',
+        details: {},
+      });
+      return;
+    }
 
     const destination = await destinationService.createDestination(
       orgId,
@@ -28,7 +49,14 @@ export async function createDestination(req: Request, res: Response, next: NextF
       parsed.url,
       parsed.secret,
       parsed.retryPolicy,
-      parsed.rateLimit
+      parsed.rateLimit,
+      {
+        name: parsed.name,
+        eventTypes: parsed.eventTypes,
+        tenantId: parsed.tenantId,
+        concurrencyLimit: parsed.concurrencyLimit,
+        actorUserId: req.auth?.userId,
+      }
     );
 
     res.status(201).json({ data: destination });
@@ -55,10 +83,6 @@ export async function createDestination(req: Request, res: Response, next: NextF
   }
 }
 
-/**
- * GET /v1/destinations
- * List all destinations in caller's organization.
- */
 export async function listDestinations(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const orgId = req.auth!.organizationId;
@@ -70,10 +94,6 @@ export async function listDestinations(req: Request, res: Response, next: NextFu
   }
 }
 
-/**
- * GET /v1/destinations/:id
- * Get a single destination by ID.
- */
 export async function getDestination(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const orgId = req.auth!.organizationId;
@@ -95,10 +115,6 @@ export async function getDestination(req: Request, res: Response, next: NextFunc
   }
 }
 
-/**
- * PATCH /v1/destinations/:id
- * Update a destination.
- */
 export async function updateDestination(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const orgId = req.auth!.organizationId;
@@ -134,10 +150,6 @@ export async function updateDestination(req: Request, res: Response, next: NextF
   }
 }
 
-/**
- * POST /v1/destinations/:id/pause
- * Pause a destination.
- */
 export async function pauseDestination(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const orgId = req.auth!.organizationId;
@@ -159,10 +171,6 @@ export async function pauseDestination(req: Request, res: Response, next: NextFu
   }
 }
 
-/**
- * POST /v1/destinations/:id/resume
- * Resume a paused destination.
- */
 export async function resumeDestination(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const orgId = req.auth!.organizationId;
@@ -184,14 +192,14 @@ export async function resumeDestination(req: Request, res: Response, next: NextF
   }
 }
 
-/**
- * DELETE /v1/destinations/:id
- * Delete a destination.
- */
 export async function deleteDestination(req: Request, res: Response, next: NextFunction): Promise<void> {
   try {
     const orgId = req.auth!.organizationId;
-    const deleted = await destinationService.deleteDestination(req.params.id as string, orgId);
+    const deleted = await destinationService.deleteDestination(
+      req.params.id as string,
+      orgId,
+      req.auth?.userId
+    );
 
     if (!deleted) {
       res.status(404).json({
@@ -209,16 +217,22 @@ export async function deleteDestination(req: Request, res: Response, next: NextF
   }
 }
 
-/**
- * POST /v1/destinations/:id/test
- * Send a test payload to the destination.
- */
-export async function testDestination(req: Request, res: Response, next: NextFunction): Promise<void> {
+export async function rotateDestinationSecret(
+  req: Request,
+  res: Response,
+  next: NextFunction
+): Promise<void> {
   try {
     const orgId = req.auth!.organizationId;
-    const dest = await destinationService.getDestination(req.params.id as string, orgId);
+    const parsed = RotateSecretSchema.parse(req.body || {});
+    const rotated = await destinationService.rotateDestinationSecret(
+      req.params.id as string,
+      orgId,
+      parsed.secret,
+      req.auth?.userId
+    );
 
-    if (!dest) {
+    if (!rotated) {
       res.status(404).json({
         code: 'not_found',
         message: 'Destination not found in this organization',
@@ -229,12 +243,34 @@ export async function testDestination(req: Request, res: Response, next: NextFun
     }
 
     res.json({
-      data: {
-        success: true,
-        message: 'Test ping dispatched to destination URL',
-        destinationUrl: dest.url,
-      },
+      data: rotated,
+      message: 'Signing secret rotated. Store this secret safely — it is not displayed again.',
     });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
+ * POST /v1/destinations/:id/test
+ * Perform a real SSRF-validated signed webhook ping against the destination URL.
+ */
+export async function testDestination(req: Request, res: Response, next: NextFunction): Promise<void> {
+  try {
+    const orgId = req.auth!.organizationId;
+    const result = await destinationService.sendTestPing(req.params.id as string, orgId);
+
+    if (!result) {
+      res.status(404).json({
+        code: 'not_found',
+        message: 'Destination not found in this organization',
+        request_id: req.requestId || 'unknown',
+        details: {},
+      });
+      return;
+    }
+
+    res.json({ data: result });
   } catch (err) {
     next(err);
   }

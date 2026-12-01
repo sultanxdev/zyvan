@@ -38,6 +38,9 @@ import { deliveryRoutes } from './modules/deliveries/routes';
 import { dlqRoutes } from './modules/dlq/routes';
 import { replayRoutes } from './modules/replay/routes';
 import { usageRoutes } from './modules/usage/routes';
+import { auditLogRoutes } from './modules/audit-logs/routes';
+import { billingRoutes, stripeWebhookHandler } from './modules/billing/routes';
+import { sandboxManagementRoutes, sandboxReceiverRoutes } from './modules/sandbox/routes';
 import { getPrismaClient, disconnectPrisma } from '@zyvan/db';
 import { outboxReconciler } from './services/outbox-reconciler';
 
@@ -54,14 +57,33 @@ const app = express();
 app.use(helmet());
 app.use(
   cors({
-    origin: process.env.CLIENT_ORIGIN || 'http://localhost:3000',
+    origin: Array.from(
+      new Set([
+        config.clientOrigin,
+        config.docsOrigin,
+        'http://localhost:3000',
+        'http://localhost:3001',
+      ])
+    ),
     credentials: true,
-    allowedHeaders: ['Content-Type', 'Authorization', 'X-Project-Id', 'X-Organization-Id', 'X-Request-Id'],
+    allowedHeaders: [
+      'Content-Type',
+      'Authorization',
+      'X-Project-Id',
+      'X-Organization-Id',
+      'X-Request-Id',
+      'X-Tenant-Id',
+      'Idempotency-Key',
+    ],
     methods: ['GET', 'HEAD', 'PUT', 'PATCH', 'POST', 'DELETE', 'OPTIONS'],
   })
 );
 app.use(cookieParser());
 app.use(compression());
+
+// Stripe webhook & Sandbox receiver must inspect raw request body bytes BEFORE express.json()
+app.post('/v1/webhooks/stripe', express.raw({ type: 'application/json', limit: '1mb' }), stripeWebhookHandler);
+app.use('/sandbox', express.text({ type: '*/*', limit: '1mb' }), sandboxReceiverRoutes);
 
 // Better Auth handler mounted before JSON body parser for raw webhook/stream compatibility
 app.all(['/api/auth', '/api/auth/*'], toNodeHandler(auth));
@@ -165,8 +187,17 @@ app.use('/v1/dead-letters', authenticated, dlqRoutes);
 // Replay
 app.use('/v1/events', authenticated, replayRoutes);
 
-// Usage metrics
+// Usage metrics & observability
 app.use('/v1/usage', authenticated, usageRoutes);
+
+// Audit Logs
+app.use('/v1/audit-logs', authenticated, auditLogRoutes);
+
+// Billing & Plan Quotas
+app.use('/v1/billing', billingRoutes);
+
+// Ephemeral Webhook Sandbox Inbox management
+app.use('/v1/sandbox', sandboxManagementRoutes);
 
 // 404 handler
 app.use((_req, res) => {

@@ -23,11 +23,14 @@ export async function createEvent(req: Request, res: Response, next: NextFunctio
     const rawBody = {
       ...req.body,
       idempotency_key: idempotencyKey,
-      tenant_id: req.body?.tenant_id || (req.headers['x-tenant-id'] as string) || 'default',
+      tenant_id: req.body?.tenant_id || (req.headers['x-tenant-id'] as string) || undefined,
     };
     const parsed = CreateEventSchema.parse(rawBody);
 
-    let projectId = (req.auth as any).projectId || (req.body.projectId as string) || (req.headers['x-project-id'] as string);
+    let projectId =
+      (req.auth as any).projectId ||
+      (req.body.projectId as string) ||
+      (req.headers['x-project-id'] as string);
 
     if (!projectId) {
       const prisma = getPrismaClient();
@@ -36,9 +39,10 @@ export async function createEvent(req: Request, res: Response, next: NextFunctio
         projectId = firstProj.id;
       } else {
         res.status(400).json({
-          code: 'bad_request',
+          code: 'invalid_request',
           message: 'A project is required for event ingestion',
           request_id: req.requestId || 'unknown',
+          details: {},
         });
         return;
       }
@@ -50,7 +54,8 @@ export async function createEvent(req: Request, res: Response, next: NextFunctio
       parsed.type,
       parsed.idempotency_key,
       parsed.data,
-      parsed.headers
+      parsed.headers,
+      parsed.tenant_id
     );
 
     const statusCode = result.duplicate ? 200 : 202;
@@ -89,6 +94,7 @@ export async function listEvents(req: Request, res: Response, next: NextFunction
 
     const filters = EventFilterSchema.parse({
       eventType: req.query.eventType,
+      tenantId: req.query.tenantId,
       status: req.query.status,
       from: req.query.from,
       to: req.query.to,

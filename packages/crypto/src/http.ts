@@ -22,6 +22,7 @@ export interface WebhookRequest {
   deliveryId: string;
   eventId: string;
   encryptedSecret: string | null;
+  encryptedPreviousSecret?: string | null;
   encryptionKey: string;
   hmacVersion: string;
   extraHeaders?: Record<string, string>;
@@ -180,6 +181,16 @@ export async function sendSignedWebhook(req: WebhookRequest): Promise<WebhookRes
       headers['X-Zyvan-Timestamp'] = String(sig.timestamp);
     } catch {
       // Continue without signature if key decryption fails
+    }
+  }
+
+  if (req.encryptedPreviousSecret) {
+    try {
+      const prevSecret = decrypt(req.encryptedPreviousSecret, req.encryptionKey);
+      const prevSig = signPayload(prevSecret, req.payload, req.hmacVersion);
+      headers['X-Zyvan-Signature-Previous'] = prevSig.header;
+    } catch {
+      // Ignore if previous secret cannot be decrypted
     }
   }
 

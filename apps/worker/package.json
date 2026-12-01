@@ -18,6 +18,7 @@
     "@zyvan/config": "workspace:*",
     "@zyvan/crypto": "workspace:*",
     "@zyvan/db": "workspace:*",
+    "@zyvan/email": "workspace:*",
     "@zyvan/logger": "workspace:*",
     "@zyvan/queue": "workspace:*",
     "@zyvan/types": "workspace:*",

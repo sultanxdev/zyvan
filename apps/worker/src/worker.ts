@@ -23,6 +23,8 @@ import {
   DELIVERY_QUEUE,
 } from './lib/rabbitmq';
 import { disconnectRedis } from './lib/redis';
+import { startWorkerMetricsServer } from './lib/metrics';
+import { startRetentionScheduler } from './services/retention-job';
 import { processDelivery } from './services/delivery-service';
 import type { DeliveryJob } from './services/delivery-service';
 
@@ -60,11 +62,14 @@ const config = {
   encryptionKey: process.env.ENCRYPTION_KEY || '',
   hmacVersion: process.env.HMAC_KEY_VERSION || 'v1',
   prefetch: parseInt(process.env.WORKER_PREFETCH || '5', 10),
+  metricsPort: parseInt(process.env.WORKER_METRICS_PORT || '4001', 10),
 };
 
 // ─── Worker Startup ──────────────────────────────────────────
 
 let isShuttingDown = false;
+let metricsServer: ReturnType<typeof startWorkerMetricsServer> | null = null;
+let retentionTimer: NodeJS.Timeout | null = null;
 
 async function start(): Promise<void> {
   logger.info('🔧 Zyvan Worker starting...');
@@ -74,10 +79,14 @@ async function start(): Promise<void> {
     throw new Error('ENCRYPTION_KEY is required');
   }
 
+  metricsServer = startWorkerMetricsServer(config.metricsPort, logger);
+
   // Initialize database connection
   const prisma = getPrismaClient();
   await prisma.$queryRaw`SELECT 1`;
   logger.info('✅ Database connected');
+
+  retentionTimer = startRetentionScheduler(logger);
 
   // Connect to RabbitMQ
   await connectRabbitMQ(config.rabbitmqUrl, config.prefetch, logger);
@@ -147,6 +156,16 @@ async function gracefulShutdown(signal: string): Promise<void> {
   logger.info({ signal }, 'Received shutdown signal, starting graceful shutdown...');
 
   try {
+    if (retentionTimer) {
+      clearInterval(retentionTimer);
+      retentionTimer = null;
+    }
+
+    if (metricsServer) {
+      metricsServer.close();
+      metricsServer = null;
+    }
+
     // Close RabbitMQ (stops consuming, finishes current messages)
     await disconnectRabbitMQ(logger);
 

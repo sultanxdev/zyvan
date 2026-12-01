@@ -76,9 +76,12 @@ export function verifySignature(
 
   const receivedSignature = parts.slice(1).join('=');
 
+  const expectedBuf = Buffer.from(expectedSignature, 'hex');
+  const receivedBuf = Buffer.from(receivedSignature, 'hex');
+  if (expectedBuf.length === 0 || expectedBuf.length !== receivedBuf.length) {
+    return false;
+  }
+
   // Constant-time comparison to prevent timing attacks
-  return crypto.timingSafeEqual(
-    Buffer.from(expectedSignature, 'hex'),
-    Buffer.from(receivedSignature, 'hex')
-  );
+  return crypto.timingSafeEqual(expectedBuf, receivedBuf);
 }

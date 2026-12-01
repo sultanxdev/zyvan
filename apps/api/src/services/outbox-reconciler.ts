@@ -17,6 +17,7 @@
 import { getPrismaClient, Prisma } from '@zyvan/db';
 import { publishDeliveryJobsConfirmed, isRabbitMQConnected } from '../lib/rabbitmq';
 import type { DeliveryJobMessage } from '@zyvan/queue';
+import { outboxDepthGauge } from '../lib/metrics';
 import { logger } from '../lib/logger';
 import crypto from 'crypto';
 
@@ -146,6 +147,15 @@ export class OutboxReconciler {
    */
   private async processBatch(): Promise<number> {
     const prisma = getPrismaClient();
+
+    if (typeof (prisma as any).outboxMessage?.count === 'function') {
+      try {
+        const pendingDepth = await prisma.outboxMessage.count();
+        outboxDepthGauge.set(pendingDepth);
+      } catch {
+        // Non-fatal metrics read failure
+      }
+    }
 
     // 1. Atomic batch claim with 60s lease using FOR UPDATE SKIP LOCKED
     const claimedRows = await prisma.$queryRaw<
