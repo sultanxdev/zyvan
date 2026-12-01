@@ -122,8 +122,8 @@ export const CreateTenantSchema = z.object({
   projectId: z.string().uuid().optional(),
   externalId: z.string().trim().min(1).max(255),
   name: z.string().trim().min(1).max(255),
-  concurrencyLimit: z.number().int().min(1).max(100).optional().default(10),
-  rateLimit: z.number().int().min(1).max(10000).optional().default(50),
+  concurrencyLimit: z.number().int().min(1).max(100).optional().default(5),
+  rateLimit: z.number().int().min(1).max(10000).optional().default(100),
   metadata: z.record(z.unknown()).optional().default({}),
 });
 
