@@ -1,0 +1,1 @@
+{"version":3,"file":"destination-rate-limiter.d.ts","sourceRoot":"","sources":["destination-rate-limiter.ts"],"names":[],"mappings":"AAWA,MAAM,WAAW,eAAe;IAC9B,OAAO,EAAE,OAAO,CAAC;IACjB,YAAY,EAAE,MAAM,CAAC;CACtB;AAyBD,eAAO,MAAM,0BAA0B,KAAK,CAAC;AAE7C;;GAEG;AACH,wBAAsB,cAAc,CAClC,aAAa,EAAE,MAAM,EACrB,cAAc,GAAE,MAAmC,GAClD,OAAO,CAAC,eAAe,CAAC,CAiC1B"}
