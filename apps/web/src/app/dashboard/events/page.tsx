@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { useAuth } from '@/lib/auth-context';
 import { apiClient, WebhookEvent } from '@/lib/api-client';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -20,31 +21,46 @@ import {
 } from '@hugeicons/core-free-icons';
 
 export default function EventsLedgerPage() {
+  const { project, organization } = useAuth();
   const [events, setEvents] = useState<WebhookEvent[]>([]);
   const [loading, setLoading] = useState(true);
+  const [loadingDetail, setLoadingDetail] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'delivered' | 'retrying' | 'dead_letter'>('all');
   const [selectedEvent, setSelectedEvent] = useState<WebhookEvent | null>(null);
   const [copiedKey, setCopiedKey] = useState(false);
   const [replaying, setReplaying] = useState(false);
 
-  const fetchEvents = async () => {
-    setLoading(true);
+  const inspectEvent = async (evt: WebhookEvent) => {
+    setSelectedEvent(evt);
+    setLoadingDetail(true);
     try {
-      const data = await apiClient.getEvents();
-      setEvents(data);
-      if (selectedEvent) {
-        const updated = data.find((e) => e.id === selectedEvent.id);
-        if (updated) setSelectedEvent(updated);
-      }
+      const full = await apiClient.getEvent(evt.id);
+      setSelectedEvent(full);
+    } catch {
+      // Keep summary if detail fetch fails
     } finally {
-      setLoading(false);
+      setLoadingDetail(false);
     }
   };
 
+  const fetchEvents = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const data = await apiClient.getEvents();
+      setEvents(data);
+    } catch (err: any) {
+      setError(err?.message || 'Failed to load events');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
   useEffect(() => {
     fetchEvents();
-  }, []);
+  }, [fetchEvents, project?.id, organization?.id]);
 
   const filteredEvents = events.filter((e) => {
     const matchesSearch =
@@ -153,7 +169,7 @@ export default function EventsLedgerPage() {
                   filteredEvents.map((evt) => (
                     <tr
                       key={evt.id}
-                      onClick={() => setSelectedEvent(evt)}
+                      onClick={() => inspectEvent(evt)}
                       className={`hover:bg-secondary/30 transition-colors cursor-pointer ${
                         selectedEvent?.id === evt.id ? 'bg-secondary/50' : ''
                       }`}
@@ -183,9 +199,9 @@ export default function EventsLedgerPage() {
                           <Badge variant="default" className="text-[10px] bg-zinc-950 text-white">Delivering</Badge>
                         )}
                       </td>
-                      <td className="py-3.5 px-4 text-zinc-700">
-                        {evt.deliveries?.length || 1} destination
-                      </td>
+                          <td className="py-3.5 px-4 text-zinc-700">
+                            {evt.deliveries?.length ?? 0} destination
+                          </td>
                       <td className="py-3.5 px-4 text-muted-foreground whitespace-nowrap">
                         {new Date(evt.createdAt).toLocaleTimeString()}
                       </td>
@@ -193,7 +209,7 @@ export default function EventsLedgerPage() {
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
-                            setSelectedEvent(evt);
+                            inspectEvent(evt);
                           }}
                           className="px-2.5 py-1 rounded bg-secondary hover:bg-zinc-200 text-zinc-900 font-semibold text-xs transition-colors cursor-pointer"
                         >

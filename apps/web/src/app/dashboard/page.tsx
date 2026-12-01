@@ -1,9 +1,14 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
-import { apiClient, WebhookEvent, WebhookDestination } from '@/lib/api-client';
+import {
+  apiClient,
+  WebhookEvent,
+  WebhookDestination,
+  UsageAnalytics,
+} from '@/lib/api-client';
 import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -11,51 +16,56 @@ import { Icon } from '@/components/ui/icon';
 import {
   FlashIcon,
   ServerIcon,
-  Database01Icon,
   RotateRight01Icon,
-  Alert01Icon,
   PlayIcon,
   ArrowRight01Icon,
   CheckmarkCircle02Icon,
   Tick01Icon,
   RefreshIcon,
-  Clock01Icon,
+  Alert01Icon,
 } from '@hugeicons/core-free-icons';
 
 import { DeliveryChart } from '@/components/dashboard/delivery-chart';
 import { LatencyChart } from '@/components/dashboard/latency-chart';
 
 export default function DashboardOverviewPage() {
-  const { user, project } = useAuth();
+  const { user, project, organization } = useAuth();
   const [events, setEvents] = useState<WebhookEvent[]>([]);
   const [destinations, setDestinations] = useState<WebhookDestination[]>([]);
+  const [usage, setUsage] = useState<UsageAnalytics | null>(null);
   const [range, setRange] = useState<'24h' | '7d'>('24h');
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [dispatching, setDispatching] = useState(false);
   const [dispatchedSuccess, setDispatchedSuccess] = useState(false);
 
-  const loadData = async () => {
+  const loadData = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
-      const [evts, dests] = await Promise.all([
+      const interval = range === '24h' ? 'hour' : 'day';
+      const [evts, dests, usageRes] = await Promise.all([
         apiClient.getEvents(),
         apiClient.getDestinations(),
+        apiClient.getUsage(interval),
       ]);
       setEvents(evts);
       setDestinations(dests);
-    } catch {
-      // offline fallback handled by apiClient
+      setUsage(usageRes);
+    } catch (err: any) {
+      setError(err?.message || 'Unable to load dashboard telemetry from Zyvan API.');
     } finally {
       setLoading(false);
     }
-  };
+  }, [range]);
 
   useEffect(() => {
     loadData();
-  }, []);
+  }, [loadData, project?.id, organization?.id]);
 
   const handleQuickDispatch = async (eventType: string) => {
     setDispatching(true);
+    setError(null);
     try {
       await apiClient.sendEvent({
         eventType,
@@ -70,30 +80,34 @@ export default function DashboardOverviewPage() {
       setDispatchedSuccess(true);
       setTimeout(() => setDispatchedSuccess(false), 2500);
       await loadData();
+    } catch (err: any) {
+      setError(err?.message || 'Failed to dispatch test event');
     } finally {
       setDispatching(false);
     }
   };
 
-  const totalDelivered = events.filter((e) => e.status === 'delivered').length;
-  const totalRetrying = events.filter((e) => e.status === 'retrying').length;
-  const totalDlq = events.filter((e) => e.status === 'dead_letter').length;
-  const deliveryRate = events.length > 0 ? ((totalDelivered / events.length) * 100).toFixed(1) : '100.0';
+  const totalEventsCount = usage?.events.total ?? events.length;
+  const deliveredDeliveries = usage?.deliveries.byStatus?.delivered ?? 0;
+  const totalDeliveries = usage?.deliveries.total ?? 0;
+  const deliveryRate =
+    totalDeliveries > 0 ? ((deliveredDeliveries / totalDeliveries) * 100).toFixed(1) : '100.0';
+  const totalRetrying = usage?.deliveries.byStatus?.retrying ?? 0;
+  const totalDlq = usage?.deadLetters.total ?? 0;
 
   return (
     <div className="space-y-8">
-      {/* ─── Top Banner ────────────────────────────────────────── */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-2 border-b border-border/80">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-foreground">
             Infrastructure Overview
           </h1>
           <p className="text-xs sm:text-sm text-muted-foreground mt-1">
-            Real-time event delivery pipeline for <span className="font-semibold text-zinc-950">{project?.name}</span>
+            Real-time event delivery pipeline for{' '}
+            <span className="font-semibold text-zinc-950">{project?.name || 'Workspace'}</span>
           </p>
         </div>
 
-        {/* Live Quick Test Dispatcher */}
         <div className="flex items-center gap-2">
           <Button
             variant="glow"
@@ -105,12 +119,12 @@ export default function DashboardOverviewPage() {
             {dispatching ? (
               <>
                 <Icon icon={RefreshIcon} size={14} className="animate-spin" />
-                <span>Queuing in RabbitMQ...</span>
+                <span>Queuing Event...</span>
               </>
             ) : dispatchedSuccess ? (
               <>
                 <Icon icon={Tick01Icon} size={14} className="text-[#00DC5A]" />
-                <span className="text-[#00DC5A]">Dispatched &amp; Persisted!</span>
+                <span className="text-[#00DC5A]">Dispatched!</span>
               </>
             ) : (
               <>
@@ -132,9 +146,14 @@ export default function DashboardOverviewPage() {
         </div>
       </div>
 
-      {/* ─── Metric Cards Grid ─────────────────────────────────── */}
+      {error && (
+        <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs font-mono text-red-700 flex items-center gap-2">
+          <Icon icon={Alert01Icon} size={16} className="shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {/* Total Ingested */}
         <Card className="bg-white border-border shadow-xs">
           <CardHeader className="p-4 pb-2 flex flex-row items-center justify-between">
             <span className="text-xs font-mono font-semibold text-muted-foreground uppercase">
@@ -146,15 +165,14 @@ export default function DashboardOverviewPage() {
           </CardHeader>
           <CardContent className="p-4 pt-1">
             <div className="text-2xl font-bold font-mono text-foreground tracking-tight">
-              {events.length}
+              {totalEventsCount.toLocaleString()}
             </div>
-            <p className="text-[11px] text-muted-foreground mt-1 flex items-center gap-1">
-              <span className="text-emerald-700 font-semibold font-mono">100%</span> committed in &lt;15ms
+            <p className="text-[11px] text-muted-foreground mt-1">
+              {totalDeliveries.toLocaleString()} total deliveries queued
             </p>
           </CardContent>
         </Card>
 
-        {/* Delivery Success Rate */}
         <Card className="bg-white border-border shadow-xs">
           <CardHeader className="p-4 pb-2 flex flex-row items-center justify-between">
             <span className="text-xs font-mono font-semibold text-muted-foreground uppercase">
@@ -169,12 +187,11 @@ export default function DashboardOverviewPage() {
               {deliveryRate}%
             </div>
             <p className="text-[11px] text-muted-foreground mt-1">
-              At-least-once verified deliveries
+              {deliveredDeliveries.toLocaleString()} successful deliveries
             </p>
           </CardContent>
         </Card>
 
-        {/* Active Destinations */}
         <Card className="bg-white border-border shadow-xs">
           <CardHeader className="p-4 pb-2 flex flex-row items-center justify-between">
             <span className="text-xs font-mono font-semibold text-muted-foreground uppercase">
@@ -189,16 +206,15 @@ export default function DashboardOverviewPage() {
               {destinations.length}
             </div>
             <p className="text-[11px] text-muted-foreground mt-1">
-              HMAC-SHA256 signed destinations
+              {destinations.filter((d) => d.active).length} active HMAC destinations
             </p>
           </CardContent>
         </Card>
 
-        {/* RabbitMQ Queued / Retrying */}
         <Card className="bg-white border-border shadow-xs">
           <CardHeader className="p-4 pb-2 flex flex-row items-center justify-between">
             <span className="text-xs font-mono font-semibold text-muted-foreground uppercase">
-              Active DLQ / Retries
+              Retries / DLQ
             </span>
             <div className="size-8 rounded-lg bg-secondary flex items-center justify-center">
               <Icon icon={RotateRight01Icon} size={16} className="text-amber-600" />
@@ -214,35 +230,33 @@ export default function DashboardOverviewPage() {
               )}
             </div>
             <p className="text-[11px] text-muted-foreground mt-1">
-              Delayed AMQP TTL + Zero dropped
+              Tiered RabbitMQ backoff + DLQ safety
             </p>
           </CardContent>
         </Card>
       </div>
 
-      {/* ─── Real-Time Analytics & Graphs ───────────────────────── */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         <div className="lg:col-span-8">
           <DeliveryChart
-            data={apiClient.getThroughputData(range)}
+            data={apiClient.formatThroughputSeries(usage, range)}
             range={range}
             onRangeChange={setRange}
           />
         </div>
         <div className="lg:col-span-4">
-          <LatencyChart metrics={apiClient.getLatencyMetrics()} />
+          <LatencyChart metrics={apiClient.formatLatencyMetric(usage)} />
         </div>
       </div>
 
-      {/* ─── Recent Events Ledger ──────────────────────────────── */}
       <Card className="bg-white border-border shadow-sm overflow-hidden">
         <CardHeader className="p-5 border-b border-border/70 flex flex-row items-center justify-between">
           <div>
             <CardTitle className="text-base text-foreground font-semibold">
-              Live Webhook Delivery Stream
+              Recent Webhook Events
             </CardTitle>
             <CardDescription className="text-xs">
-              Recent events processed by the durable ingestion and queueing engine
+              Latest events recorded in PostgreSQL for {project?.name || 'your project'}
             </CardDescription>
           </div>
           <Button variant="outline" size="sm" asChild className="text-xs h-8 bg-white">
@@ -262,58 +276,68 @@ export default function DashboardOverviewPage() {
                   <th className="py-3 px-4">Type</th>
                   <th className="py-3 px-4">Idempotency Key</th>
                   <th className="py-3 px-4">Status</th>
-                  <th className="py-3 px-4">Attempts</th>
+                  <th className="py-3 px-4">Deliveries</th>
                   <th className="py-3 px-4">Created</th>
                   <th className="py-3 px-4 text-right">Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/60">
-                {events.slice(0, 6).map((evt) => {
-                  const delivery = evt.deliveries?.[0];
-                  return (
-                    <tr key={evt.id} className="hover:bg-secondary/20 transition-colors">
-                      <td className="py-3.5 px-4 font-semibold text-zinc-950">
-                        {evt.id}
-                      </td>
-                      <td className="py-3.5 px-4 text-zinc-800">
-                        <span className="px-2 py-0.5 rounded bg-secondary font-semibold">
-                          {evt.eventType}
-                        </span>
-                      </td>
-                      <td className="py-3.5 px-4 text-zinc-600 truncate max-w-[140px]">
-                        {evt.idempotencyKey}
-                      </td>
-                      <td className="py-3.5 px-4">
-                        {evt.status === 'delivered' && (
-                          <Badge variant="success" className="text-[10px]">200 Delivered</Badge>
-                        )}
-                        {evt.status === 'retrying' && (
-                          <Badge variant="warning" className="text-[10px]">AMQP Retrying</Badge>
-                        )}
-                        {evt.status === 'dead_letter' && (
-                          <Badge variant="destructive" className="text-[10px]">In DLQ</Badge>
-                        )}
-                        {evt.status === 'delivering' && (
-                          <Badge variant="default" className="text-[10px] bg-zinc-950 text-white">Delivering</Badge>
-                        )}
-                      </td>
-                      <td className="py-3.5 px-4 text-zinc-700">
-                        {delivery?.attemptCount || 1} attempt
-                      </td>
-                      <td className="py-3.5 px-4 text-muted-foreground whitespace-nowrap">
-                        {new Date(evt.createdAt).toLocaleTimeString()}
-                      </td>
-                      <td className="py-3.5 px-4 text-right">
-                        <Link
-                          href="/dashboard/events"
-                          className="text-xs text-zinc-900 font-semibold underline underline-offset-2 hover:text-black"
-                        >
-                          Inspect
-                        </Link>
-                      </td>
-                    </tr>
-                  );
-                })}
+                {events.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="py-10 text-center text-muted-foreground">
+                      No events ingested yet. Click &quot;Trigger Quick Event&quot; above to start.
+                    </td>
+                  </tr>
+                ) : (
+                  events.slice(0, 6).map((evt) => {
+                    const deliveryCount = evt.deliveries?.length ?? 0;
+                    return (
+                      <tr key={evt.id} className="hover:bg-secondary/20 transition-colors">
+                        <td className="py-3.5 px-4 font-semibold text-zinc-950 truncate max-w-[140px]">
+                          {evt.id}
+                        </td>
+                        <td className="py-3.5 px-4 text-zinc-800">
+                          <span className="px-2 py-0.5 rounded bg-secondary font-semibold">
+                            {evt.eventType}
+                          </span>
+                        </td>
+                        <td className="py-3.5 px-4 text-zinc-600 truncate max-w-[160px]">
+                          {evt.idempotencyKey}
+                        </td>
+                        <td className="py-3.5 px-4">
+                          <Badge
+                            variant={
+                              evt.status === 'delivered'
+                                ? 'success'
+                                : evt.status === 'retrying'
+                                  ? 'warning'
+                                  : evt.status === 'dead_letter'
+                                    ? 'destructive'
+                                    : 'default'
+                            }
+                            className="text-[10px]"
+                          >
+                            {evt.status}
+                          </Badge>
+                        </td>
+                        <td className="py-3.5 px-4 text-zinc-700">
+                          {deliveryCount} target{deliveryCount === 1 ? '' : 's'}
+                        </td>
+                        <td className="py-3.5 px-4 text-muted-foreground whitespace-nowrap">
+                          {new Date(evt.createdAt).toLocaleTimeString()}
+                        </td>
+                        <td className="py-3.5 px-4 text-right">
+                          <Link
+                            href="/dashboard/events"
+                            className="text-xs text-zinc-900 font-semibold underline underline-offset-2 hover:text-black"
+                          >
+                            Inspect
+                          </Link>
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
               </tbody>
             </table>
           </div>

@@ -101,6 +101,12 @@ export function DeliveryChart({ data, range, onRangeChange }: DeliveryChartProps
 
         {/* Responsive Interactive SVG Bar Chart */}
         <div className="relative h-48 w-full pt-4">
+          {data.length === 0 ? (
+            <div className="h-full w-full flex flex-col items-center justify-center rounded-xl border border-dashed border-border/80 bg-secondary/20 font-mono text-xs text-muted-foreground">
+              <p className="font-semibold text-zinc-700">No deliveries recorded in this window</p>
+              <p className="text-[11px] mt-1">Dispatch an event or send a test ping to see real throughput buckets.</p>
+            </div>
+          ) : (
           <div className="absolute inset-0 flex items-end justify-between gap-1.5 sm:gap-3 px-2">
             {data.map((point, index) => {
               const deliveredPct = (point.delivered / maxVal) * 100;
@@ -164,6 +170,7 @@ export function DeliveryChart({ data, range, onRangeChange }: DeliveryChartProps
               );
             })}
           </div>
+          )}
         </div>
       </CardContent>
     </Card>

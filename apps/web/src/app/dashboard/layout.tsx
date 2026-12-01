@@ -14,15 +14,12 @@ import {
   FlashIcon,
   ServerIcon,
   Database01Icon,
-  RotateRight01Icon,
   Key01Icon,
   Settings01Icon,
   Alert01Icon,
   Logout01Icon,
   PlayIcon,
   RefreshIcon,
-  CheckmarkCircle02Icon,
-  Cancel01Icon,
   Book01Icon,
 } from '@hugeicons/core-free-icons';
 
@@ -38,7 +35,7 @@ const navItems = [
 ];
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  const { user, project, logout, isLoading } = useAuth();
+  const { user, project, projects, switchProject, logout, isLoading } = useAuth();
   const [health, setHealth] = useState<SystemHealth | null>(null);
   const [checkingHealth, setCheckingHealth] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
@@ -51,7 +48,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
       const h = await apiClient.checkHealth();
       setHealth(h);
     } catch {
-      // offline
+      // Keep error state visible
     } finally {
       setCheckingHealth(false);
     }
@@ -63,7 +60,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     return () => clearInterval(interval);
   }, []);
 
-  // Redirect if not logged in (allow small grace period during initial hydration)
   useEffect(() => {
     if (!isLoading && !user) {
       router.push('/login');
@@ -77,7 +73,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           <div className="size-8 rounded-lg bg-black flex items-center justify-center animate-pulse">
             <img src="/logo.png" alt="Zyvan logo" className="size-6 object-contain" />
           </div>
-          <span className="font-mono text-sm font-semibold text-zinc-800">Loading Zyvan Dashboard...</span>
+          <span className="font-mono text-sm font-semibold text-zinc-800">Loading Zyvan Console...</span>
         </div>
       </div>
     );
@@ -85,10 +81,8 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
 
   return (
     <div className="min-h-screen flex bg-background text-foreground antialiased selection:bg-zinc-950 selection:text-white">
-      {/* ─── Desktop Sidebar ───────────────────────────────────── */}
       <aside className="w-64 border-r border-border bg-white/90 backdrop-blur-md flex flex-col justify-between shrink-0 hidden md:flex">
         <div className="flex flex-col">
-          {/* Logo Header */}
           <div className="h-16 px-6 border-b border-border/70 flex items-center justify-between">
             <Link href="/" className="flex items-center gap-2.5 group">
               <div className="relative size-8 rounded-lg overflow-hidden shadow-xs group-hover:scale-105 transition-transform flex items-center justify-center bg-black">
@@ -99,21 +93,37 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             <Badge variant="pill" className="text-[10px] px-1.5 py-0 font-mono">v0.1</Badge>
           </div>
 
-          {/* Organization & Project Switcher */}
           <div className="p-3 border-b border-border/50 space-y-2">
             <OrganizationSwitcher />
-            <div className="px-2.5 py-1.5 rounded-lg border border-zinc-200/80 bg-secondary/30 flex items-center justify-between text-[11px]">
-              <div className="flex items-center gap-1.5 truncate">
-                <span className="text-[10px] text-zinc-400 font-mono">project:</span>
-                <span className="font-semibold text-zinc-700 truncate">{project?.name}</span>
-              </div>
+            <div className="px-2.5 py-1.5 rounded-lg border border-zinc-200/80 bg-secondary/30 flex items-center justify-between gap-2 text-[11px]">
+              <span className="text-[10px] text-zinc-400 font-mono shrink-0">project:</span>
+              {projects.length > 1 ? (
+                <select
+                  aria-label="Active project"
+                  value={project?.id || ''}
+                  onChange={(e) => {
+                    const next = projects.find((p) => p.id === e.target.value);
+                    if (next) switchProject(next);
+                  }}
+                  className="bg-transparent font-semibold text-zinc-800 truncate flex-1 focus:outline-none cursor-pointer"
+                >
+                  {projects.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.name}
+                    </option>
+                  ))}
+                </select>
+              ) : (
+                <span className="font-semibold text-zinc-700 truncate flex-1">
+                  {project?.name || 'No Project'}
+                </span>
+              )}
               <span className="text-[9px] px-1 py-0.2 rounded bg-zinc-200 text-zinc-700 font-mono uppercase shrink-0">
-                {project?.plan}
+                {project?.plan || 'dev'}
               </span>
             </div>
           </div>
 
-          {/* Nav List */}
           <nav className="p-3 space-y-1">
             {navItems.map((item) => {
               const active = item.exact ? pathname === item.href : pathname.startsWith(item.href);
@@ -135,7 +145,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </nav>
         </div>
 
-        {/* System Infrastructure Health Widget */}
         <div className="p-4 border-t border-border/60">
           <div className="p-3 rounded-xl border border-border bg-secondary/30 space-y-2 text-xs font-mono">
             <div className="flex items-center justify-between text-zinc-500 text-[11px]">
@@ -149,14 +158,16 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               </button>
             </div>
 
-            {/* Services status */}
             <div className="space-y-1.5 pt-1 text-[11px]">
               <div className="flex items-center justify-between">
                 <span className="flex items-center gap-1.5 text-zinc-700">
                   <Icon icon={ServerIcon} size={14} className="text-zinc-500" />
                   Express API :4000
                 </span>
-                <span className={`size-2 rounded-full ${health?.api ? 'bg-[#00DC5A]' : 'bg-amber-400'}`} />
+                <span
+                  title={health?.api ? 'Online' : 'Offline'}
+                  className={`size-2 rounded-full ${health?.api ? 'bg-[#00DC5A]' : 'bg-red-500'}`}
+                />
               </div>
 
               <div className="flex items-center justify-between">
@@ -164,7 +175,10 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   <Icon icon={ServerIcon} size={14} className="text-zinc-500" />
                   RabbitMQ :5672
                 </span>
-                <span className={`size-2 rounded-full ${health?.rabbitmq ? 'bg-[#00DC5A]' : 'bg-emerald-500'}`} />
+                <span
+                  title={health?.rabbitmq ? 'Connected' : 'Disconnected'}
+                  className={`size-2 rounded-full ${health?.rabbitmq ? 'bg-[#00DC5A]' : 'bg-red-500'}`}
+                />
               </div>
 
               <div className="flex items-center justify-between">
@@ -172,19 +186,30 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   <Icon icon={Database01Icon} size={14} className="text-zinc-500" />
                   PostgreSQL :5432
                 </span>
-                <span className={`size-2 rounded-full ${health?.postgres ? 'bg-[#00DC5A]' : 'bg-emerald-500'}`} />
+                <span
+                  title={health?.postgres ? 'Connected' : 'Disconnected'}
+                  className={`size-2 rounded-full ${health?.postgres ? 'bg-[#00DC5A]' : 'bg-red-500'}`}
+                />
+              </div>
+
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-1.5 text-zinc-700">
+                  <Icon icon={Database01Icon} size={14} className="text-zinc-500" />
+                  Redis :6379
+                </span>
+                <span
+                  title={health?.redis ? 'Connected' : 'Disconnected'}
+                  className={`size-2 rounded-full ${health?.redis ? 'bg-[#00DC5A]' : 'bg-red-500'}`}
+                />
               </div>
             </div>
           </div>
         </div>
       </aside>
 
-      {/* ─── Main Content Area ─────────────────────────────────── */}
       <div className="flex-1 flex flex-col min-w-0">
-        {/* Top Header */}
         <header className="h-16 border-b border-border bg-white/80 backdrop-blur-md px-4 sm:px-8 flex items-center justify-between sticky top-0 z-40">
           <div className="flex items-center gap-3">
-            {/* Mobile Home link */}
             <div className="md:hidden flex items-center gap-2">
               <Link href="/" className="flex items-center gap-2">
                 <img src="/logo.png" alt="Zyvan" className="size-7 rounded-md" />
@@ -201,7 +226,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
             </div>
           </div>
 
-          {/* Right Header Actions */}
           <div className="flex items-center gap-3">
             <Button variant="glow" size="sm" asChild>
               <Link href="/dashboard/simulator" className="flex items-center gap-1.5 text-xs">
@@ -210,7 +234,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               </Link>
             </Button>
 
-            {/* User Profile Dropdown */}
             <div className="relative">
               <button
                 onClick={() => setUserMenuOpen(!userMenuOpen)}
@@ -231,11 +254,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                   <div className="p-2 border-b border-border/70 mb-1">
                     <p className="text-xs font-bold text-zinc-950 truncate">{user.name}</p>
                     <p className="text-[11px] text-muted-foreground truncate">{user.email}</p>
-                    <div className="pt-1.5 flex items-center gap-1.5">
-                      <span className="text-[9px] uppercase px-1.5 py-0.2 rounded bg-zinc-100 font-mono text-zinc-700">
-                        {user.provider} auth
-                      </span>
-                    </div>
                   </div>
 
                   <Link
@@ -244,7 +262,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
                     className="flex items-center gap-2 px-2.5 py-2 rounded-lg text-xs text-zinc-700 hover:bg-secondary hover:text-foreground transition-colors"
                   >
                     <Icon icon={Settings01Icon} size={15} />
-                    <span>Project Settings</span>
+                    <span>Workspace Settings</span>
                   </Link>
 
                   <button
@@ -263,7 +281,6 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
           </div>
         </header>
 
-        {/* Page Content */}
         <main className="flex-1 p-4 sm:p-8 max-w-7xl w-full mx-auto">
           {children}
         </main>

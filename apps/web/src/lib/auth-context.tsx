@@ -3,7 +3,7 @@
 import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import { authClient } from './auth-client';
-import { apiClient, OrganizationInfo } from './api-client';
+import { apiClient, OrganizationInfo, ProjectRecord } from './api-client';
 
 export interface User {
   id: string;
@@ -17,7 +17,9 @@ export interface User {
 
 export interface ProjectInfo {
   id: string;
+  organizationId?: string;
   name: string;
+  slug?: string | null;
   plan: string;
   status: 'active' | 'disabled';
 }
@@ -29,87 +31,99 @@ interface AuthContextType {
   organization: OrganizationInfo | null;
   organizations: OrganizationInfo[];
   project: ProjectInfo | null;
-  token: string | null;
+  projects: ProjectInfo[];
   isLoading: boolean;
   loginWithEmail: (email: string, pass: string) => Promise<void>;
   signupWithEmail: (name: string, email: string, pass: string) => Promise<void>;
   loginWithGoogle: () => Promise<void>;
   loginWithGitHub: () => Promise<void>;
   loginWithDemo: () => Promise<void>;
-  logout: () => Promise<void> | void;
+  logout: () => Promise<void>;
   switchOrganization: (organizationId: string) => Promise<void>;
   createOrganization: (name: string, slug: string) => Promise<OrganizationInfo>;
   switchProject: (project: ProjectInfo) => void;
+  refreshProjects: () => Promise<void>;
   refreshSession: () => Promise<void>;
 }
 
-const DEFAULT_PROJECT: ProjectInfo = {
-  id: '0198fa72-91bc-7123-8819-0012891fa120',
-  name: 'Default Production Project',
-  plan: 'scale',
-  status: 'active',
-};
-
-const DEFAULT_ORG: OrganizationInfo = {
-  id: 'org_default',
-  name: 'Acme Corp',
-  slug: 'acme-corp',
-  role: 'OWNER',
-};
-
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
+
+function mapProjects(records: ProjectRecord[]): ProjectInfo[] {
+  return records.map((p) => ({
+    id: p.id,
+    organizationId: p.organizationId,
+    name: p.name,
+    slug: p.slug,
+    plan: p.plan,
+    status: p.status,
+  }));
+}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
-  const [organization, setOrganization] = useState<OrganizationInfo | null>(DEFAULT_ORG);
-  const [organizations, setOrganizations] = useState<OrganizationInfo[]>([DEFAULT_ORG]);
-  const [project, setProject] = useState<ProjectInfo | null>(DEFAULT_PROJECT);
-  const [token, setToken] = useState<string | null>(null);
+  const [organization, setOrganization] = useState<OrganizationInfo | null>(null);
+  const [organizations, setOrganizations] = useState<OrganizationInfo[]>([]);
+  const [project, setProject] = useState<ProjectInfo | null>(null);
+  const [projects, setProjects] = useState<ProjectInfo[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const router = useRouter();
 
-  const saveSession = useCallback(
-    (newUser: User, newToken?: string, newProject?: ProjectInfo, newOrg?: OrganizationInfo) => {
-      setUser(newUser);
-      if (newToken) {
-        setToken(newToken);
-        apiClient.setAuthToken(newToken);
-        if (typeof window !== 'undefined') {
-          localStorage.setItem('zyvan_token', newToken);
-        }
-      }
+  const syncWorkspace = useCallback(async (preferredOrgId?: string) => {
+    const orgs = await apiClient.listOrganizations();
+    setOrganizations(orgs);
 
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('zyvan_user', JSON.stringify(newUser));
-      }
+    if (orgs.length === 0) {
+      setOrganization(null);
+      setProjects([]);
+      setProject(null);
+      apiClient.setOrganizationId(null);
+      apiClient.setProjectId(null);
+      return;
+    }
 
-      const targetProject = newProject || project || DEFAULT_PROJECT;
-      setProject(targetProject);
-      apiClient.setProjectId(targetProject.id);
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('zyvan_project', JSON.stringify(targetProject));
-      }
+    const storedOrgId =
+      preferredOrgId ||
+      (typeof window !== 'undefined' ? localStorage.getItem('zyvan_active_org_id') : null);
+    const activeOrg = orgs.find((o) => o.id === storedOrgId) || orgs[0];
+    setOrganization(activeOrg);
+    apiClient.setOrganizationId(activeOrg.id);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('zyvan_active_org_id', activeOrg.id);
+    }
 
-      if (newOrg) {
-        setOrganization(newOrg);
-        apiClient.setOrganizationId(newOrg.id);
-        if (typeof window !== 'undefined') {
-          localStorage.setItem('zyvan_active_org_id', newOrg.id);
-          localStorage.setItem('zyvan_organization', JSON.stringify(newOrg));
-        }
-      }
-    },
-    [project]
-  );
+    const projList = mapProjects(await apiClient.listProjects());
+    setProjects(projList);
 
-  // Refresh session and organizations from Better Auth backend
+    const storedProjId =
+      typeof window !== 'undefined' ? localStorage.getItem('zyvan_active_project_id') : null;
+    const activeProj = projList.find((p) => p.id === storedProjId) || projList[0] || null;
+    setProject(activeProj);
+    apiClient.setProjectId(activeProj?.id || null);
+    if (typeof window !== 'undefined' && activeProj) {
+      localStorage.setItem('zyvan_active_project_id', activeProj.id);
+    }
+  }, []);
+
+  const refreshProjects = useCallback(async () => {
+    if (!organization) return;
+    const projList = mapProjects(await apiClient.listProjects());
+    setProjects(projList);
+    setProject((prev) => {
+      const match = (prev && projList.find((p) => p.id === prev.id)) || projList[0] || null;
+      apiClient.setProjectId(match?.id || null);
+      if (typeof window !== 'undefined' && match) {
+        localStorage.setItem('zyvan_active_project_id', match.id);
+      }
+      return match;
+    });
+  }, [organization]);
+
   const refreshSession = useCallback(async () => {
     try {
-      // 1. Try Better Auth getSession
       const sessionRes = await authClient.getSession();
       if (sessionRes?.data?.user) {
         const u = sessionRes.data.user;
-        const refreshedUser: User = {
+        const resolvedUser: User = {
           id: u.id,
           name: u.name || u.email.split('@')[0],
           email: u.email,
@@ -119,50 +133,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           provider: 'email',
           createdAt: u.createdAt ? new Date(u.createdAt).toISOString() : new Date().toISOString(),
         };
-        setUser(refreshedUser);
-        if (typeof window !== 'undefined') {
-          localStorage.setItem('zyvan_user', JSON.stringify(refreshedUser));
-        }
-
-        // Fetch Organizations list
-        try {
-          const orgs = await apiClient.listOrganizations();
-          if (orgs && orgs.length > 0) {
-            setOrganizations(orgs);
-            const activeId =
-              typeof window !== 'undefined' ? localStorage.getItem('zyvan_active_org_id') : null;
-            const currentOrg = orgs.find((o) => o.id === activeId) || orgs[0];
-            setOrganization(currentOrg);
-            apiClient.setOrganizationId(currentOrg.id);
-            if (typeof window !== 'undefined') {
-              localStorage.setItem('zyvan_active_org_id', currentOrg.id);
-              localStorage.setItem('zyvan_organization', JSON.stringify(currentOrg));
-            }
-          }
-        } catch {
-          // Keep cached organization
-        }
+        setUser(resolvedUser);
+        await syncWorkspace((sessionRes.data.session as any)?.activeOrganizationId);
         return;
       }
 
-      // 2. Fallback check: verify session with backend /v1/me
-      const storedToken =
-        typeof window !== 'undefined' ? localStorage.getItem('zyvan_token') : null;
-      const headers: Record<string, string> = {};
-      if (storedToken) headers['Authorization'] = `Bearer ${storedToken}`;
-
+      // Secondary cookie session check via /v1/me
       const meRes = await fetch('/api/proxy/v1/me', {
-        headers,
         credentials: 'include',
         cache: 'no-store',
-        signal: AbortSignal.timeout(3000),
+        signal: AbortSignal.timeout(4000),
       });
 
       if (meRes.ok) {
-        const resData = await meRes.json();
-        if (resData.data?.user) {
-          const u = resData.data.user;
-          const refreshedUser: User = {
+        const meJson = await meRes.json();
+        const u = meJson?.data?.user;
+        if (u) {
+          setUser({
             id: u.id,
             name: u.name,
             email: u.email,
@@ -171,134 +158,50 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               u.image ||
               `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(u.email)}`,
             provider: 'email',
-            role: resData.data.role,
+            role: meJson.data.role,
             createdAt: u.createdAt || new Date().toISOString(),
-          };
-          setUser(refreshedUser);
-          if (resData.data.organization) {
-            setOrganization(resData.data.organization);
-            apiClient.setOrganizationId(resData.data.organization.id);
-          }
+          });
+          await syncWorkspace(meJson.data.organization?.id);
+          return;
         }
       }
+
+      // Signed out / no valid session
+      setUser(null);
+      setOrganization(null);
+      setOrganizations([]);
+      setProject(null);
+      setProjects([]);
+      apiClient.setOrganizationId(null);
+      apiClient.setProjectId(null);
     } catch {
-      // Retain cached state
-      const cachedUser =
-        typeof window !== 'undefined' ? localStorage.getItem('zyvan_user') : null;
-      if (cachedUser) {
-        try {
-          setUser(JSON.parse(cachedUser));
-        } catch {
-          // ignore
-        }
-      }
+      // Network/offline: do not fabricate a fake authenticated user
+      setUser(null);
     }
-  }, []);
+  }, [syncWorkspace]);
 
-  // Initialize session on mount
   useEffect(() => {
-    async function initSession() {
+    let active = true;
+    (async () => {
       try {
-        const storedUser = localStorage.getItem('zyvan_user');
-        const storedToken = localStorage.getItem('zyvan_token');
-        const storedProject = localStorage.getItem('zyvan_project');
-        const storedOrg = localStorage.getItem('zyvan_organization');
-
-        if (storedToken) {
-          apiClient.setAuthToken(storedToken);
-          setToken(storedToken);
-        }
-
-        if (storedProject) {
-          try {
-            const parsedProj = JSON.parse(storedProject);
-            setProject(parsedProj);
-            apiClient.setProjectId(parsedProj.id);
-          } catch {
-            // ignore
-          }
-        }
-
-        if (storedOrg) {
-          try {
-            const parsedOrg = JSON.parse(storedOrg);
-            setOrganization(parsedOrg);
-            apiClient.setOrganizationId(parsedOrg.id);
-          } catch {
-            // ignore
-          }
-        }
-
-        if (storedUser) {
-          try {
-            setUser(JSON.parse(storedUser));
-          } catch {
-            // ignore
-          }
-        }
-
         await refreshSession();
-      } catch {
-        // Corrupted storage
       } finally {
-        setIsLoading(false);
+        if (active) setIsLoading(false);
       }
-    }
-
-    initSession();
+    })();
+    return () => {
+      active = false;
+    };
   }, [refreshSession]);
 
   const loginWithEmail = async (email: string, pass: string) => {
     setIsLoading(true);
     try {
-      const { data, error } = await authClient.signIn.email({
-        email,
-        password: pass,
-      });
-
+      const { error } = await authClient.signIn.email({ email, password: pass });
       if (error) {
         throw new Error(error.message || 'Invalid email or password');
       }
-
       await refreshSession();
-    } catch (err: any) {
-      // Fallback via proxy if Better Auth direct endpoint is unreachable
-      try {
-        const res = await fetch('/api/proxy/v1/auth/login', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
-          body: JSON.stringify({ email, password: pass }),
-          signal: AbortSignal.timeout(4000),
-        });
-
-        if (res.ok) {
-          const resData = await res.json();
-          const payload = resData.data;
-          const loggedUser: User = {
-            id: payload.user.id,
-            name: payload.user.name,
-            email: payload.user.email,
-            avatar:
-              payload.user.avatar ||
-              `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(email)}`,
-            provider: 'email',
-            role: payload.user.role,
-            createdAt: payload.user.createdAt,
-          };
-          const activeProj: ProjectInfo = {
-            id: payload.project?.id || DEFAULT_PROJECT.id,
-            name: payload.project?.name || DEFAULT_PROJECT.name,
-            plan: payload.project?.plan || DEFAULT_PROJECT.plan,
-            status: payload.project?.status || 'active',
-          };
-          saveSession(loggedUser, payload.token, activeProj);
-          return;
-        }
-      } catch {
-        // Fallback failed
-      }
-      throw err;
     } finally {
       setIsLoading(false);
     }
@@ -307,55 +210,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signupWithEmail = async (name: string, email: string, pass: string) => {
     setIsLoading(true);
     try {
-      const { data, error } = await authClient.signUp.email({
-        name,
-        email,
-        password: pass,
-      });
-
+      const { error } = await authClient.signUp.email({ name, email, password: pass });
       if (error) {
         throw new Error(error.message || 'Registration failed');
       }
-
       await refreshSession();
-    } catch (err: any) {
-      // Fallback via proxy
-      try {
-        const res = await fetch('/api/proxy/v1/auth/signup', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
-          body: JSON.stringify({ name, email, password: pass }),
-          signal: AbortSignal.timeout(4000),
-        });
-
-        if (res.ok) {
-          const resData = await res.json();
-          const payload = resData.data;
-          const newUser: User = {
-            id: payload.user.id,
-            name: payload.user.name,
-            email: payload.user.email,
-            avatar:
-              payload.user.avatar ||
-              `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(email)}`,
-            provider: 'email',
-            role: payload.user.role,
-            createdAt: payload.user.createdAt,
-          };
-          const activeProj: ProjectInfo = {
-            id: payload.project?.id || DEFAULT_PROJECT.id,
-            name: payload.project?.name || DEFAULT_PROJECT.name,
-            plan: payload.project?.plan || DEFAULT_PROJECT.plan,
-            status: payload.project?.status || 'active',
-          };
-          saveSession(newUser, payload.token, activeProj);
-          return;
-        }
-      } catch {
-        // Fallback failed
-      }
-      throw err;
     } finally {
       setIsLoading(false);
     }
@@ -392,66 +251,41 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
-        signal: AbortSignal.timeout(4000),
+        signal: AbortSignal.timeout(8000),
       });
 
-      if (res.ok) {
-        const data = await res.json();
-        const payload = data.data;
-        const demoUser: User = {
-          id: payload.user.id,
-          name: payload.user.name,
-          email: payload.user.email,
-          avatar:
-            payload.user.avatar ||
-            'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&h=120&q=80',
-          provider: 'email',
-          role: payload.user.role,
-          createdAt: payload.user.createdAt,
-        };
-        const demoProj: ProjectInfo = {
-          id: payload.project.id,
-          name: payload.project.name,
-          plan: payload.project.plan,
-          status: payload.project.status,
-        };
-        saveSession(demoUser, payload.token, demoProj);
-        return;
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        throw new Error(body?.message || 'Demo login failed. Check API and database connectivity.');
       }
-    } catch {
-      // Fallback
-    }
 
-    const fallbackUser: User = {
-      id: 'usr_demo_developer',
-      name: 'Zyvan Developer',
-      email: 'developer@zyvan.dev',
-      avatar:
-        'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=120&h=120&q=80',
-      provider: 'email',
-      createdAt: new Date().toISOString(),
-    };
-    saveSession(fallbackUser, `zyvan_demo_jwt_${Date.now()}`);
-    setIsLoading(false);
+      if (body?.data?.token) {
+        apiClient.setAuthToken(body.data.token);
+      }
+
+      await refreshSession();
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const logout = async () => {
     try {
       await authClient.signOut();
     } catch {
-      // continue
+      // ignore
     }
     setUser(null);
     setOrganization(null);
-    setToken(null);
+    setOrganizations([]);
+    setProject(null);
+    setProjects([]);
     apiClient.setAuthToken(null);
     apiClient.setOrganizationId(null);
+    apiClient.setProjectId(null);
     if (typeof window !== 'undefined') {
-      localStorage.removeItem('zyvan_user');
-      localStorage.removeItem('zyvan_token');
-      localStorage.removeItem('zyvan_project');
       localStorage.removeItem('zyvan_active_org_id');
-      localStorage.removeItem('zyvan_organization');
+      localStorage.removeItem('zyvan_active_project_id');
     }
     router.push('/login');
   };
@@ -460,52 +294,41 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     try {
       await authClient.organization.setActive({ organizationId: orgId });
     } catch {
-      // continue
+      // continue even if active org sync relies on header
     }
-    const match = organizations.find((o) => o.id === orgId);
-    if (match) {
-      setOrganization(match);
-      apiClient.setOrganizationId(match.id);
-      if (typeof window !== 'undefined') {
-        localStorage.setItem('zyvan_active_org_id', match.id);
-        localStorage.setItem('zyvan_organization', JSON.stringify(match));
-      }
+    if (typeof window !== 'undefined') {
+      localStorage.removeItem('zyvan_active_project_id');
     }
+    await syncWorkspace(orgId);
   };
 
   const createOrganization = async (name: string, slug: string): Promise<OrganizationInfo> => {
-    let newOrg: OrganizationInfo;
+    let created: OrganizationInfo;
     try {
       const res = await authClient.organization.create({ name, slug });
       if (res?.data) {
-        newOrg = {
+        created = {
           id: (res.data as any).id,
           name: (res.data as any).name,
           slug: (res.data as any).slug,
-          role: 'OWNER',
+          role: 'owner',
         };
       } else {
-        newOrg = await apiClient.createOrganization({ name, slug });
+        created = await apiClient.createOrganization({ name, slug });
       }
     } catch {
-      newOrg = await apiClient.createOrganization({ name, slug });
+      created = await apiClient.createOrganization({ name, slug });
     }
 
-    setOrganizations((prev) => [...prev, newOrg]);
-    setOrganization(newOrg);
-    apiClient.setOrganizationId(newOrg.id);
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('zyvan_active_org_id', newOrg.id);
-      localStorage.setItem('zyvan_organization', JSON.stringify(newOrg));
-    }
-    return newOrg;
+    await syncWorkspace(created.id);
+    return created;
   };
 
   const switchProject = (newProject: ProjectInfo) => {
     setProject(newProject);
     apiClient.setProjectId(newProject.id);
     if (typeof window !== 'undefined') {
-      localStorage.setItem('zyvan_project', JSON.stringify(newProject));
+      localStorage.setItem('zyvan_active_project_id', newProject.id);
     }
   };
 
@@ -516,7 +339,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         organization,
         organizations,
         project,
-        token,
+        projects,
         isLoading,
         loginWithEmail,
         signupWithEmail,
@@ -527,6 +350,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         switchOrganization,
         createOrganization,
         switchProject,
+        refreshProjects,
         refreshSession,
       }}
     >
