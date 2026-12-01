@@ -14,7 +14,7 @@
 import http from 'node:http';
 import crypto from 'node:crypto';
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
-import { constructWebhookEvent, ZyvanClient } from '@zyvan/sdk';
+import { constructWebhookEvent, ZyvanClient } from '../packages/sdk/src';
 
 const RUN_E2E = process.env.RUN_E2E === 'true';
 const API_URL = (process.env.ZYVAN_API_URL || 'http://localhost:4000').replace(/\/$/, '');
