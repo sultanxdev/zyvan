@@ -172,7 +172,7 @@ export function createIpRateLimiter(options: Partial<RateLimitConfig> = {}) {
     const ip = getClientIp(req);
     const key = `${prefix}:${ip}`;
 
-    const { allowed, currentCount, remaining, resetSeconds, retryAfterSeconds } =
+    const { allowed, remaining, resetSeconds, retryAfterSeconds } =
       await evaluateSlidingWindow(key, max, windowMs);
 
     res.setHeader('X-RateLimit-Limit', max);
@@ -216,7 +216,7 @@ export function createIdentityRateLimiter(options: Partial<RateLimitConfig> = {}
     const auth = req.auth;
     let identifier: string;
 
-    if (auth?.type === 'apiKey') {
+    if (auth?.type === 'api_key') {
       identifier = `key:${auth.apiKeyId || auth.organizationId}`;
     } else if (auth?.organizationId) {
       identifier = `org:${auth.organizationId}`;

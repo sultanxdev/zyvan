@@ -1,16 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import request from 'supertest';
-import { app } from '../../app';
 import * as rabbitmq from '../../lib/rabbitmq';
 import { ingestEvent } from '../../modules/events/service';
 import * as eventRepo from '../../modules/events/repository';
 import * as destRepo from '../../modules/destinations/repository';
-import * as deliveryRepo from '../../modules/deliveries/repository';
-import { classifyFailure, shouldRetry } from '../../../../worker/src/services/retry-service';
-import { checkRateLimit } from '../../../../worker/src/services/destination-rate-limiter';
-import { validateDestinationUrl } from '../../../../worker/src/services/ssrf-validator';
-import { signPayload } from '@zyvan/crypto';
-import { getPrismaClient } from '@zyvan/db';
+import { classifyFailure, shouldRetry } from '@zyvan/queue';
+import { signPayload, validateDestinationUrl } from '@zyvan/crypto';
 
 // Mock DB
 const { mockPrisma } = vi.hoisted(() => ({

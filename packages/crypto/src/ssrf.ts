@@ -1,58 +1,27 @@
 // ─────────────────────────────────────────────────────────────
-// Zyvan Crypto — SSRF Protection
-// Validates destination URLs to prevent Server-Side Request Forgery.
-// This is NOT just url.includes("localhost") — it does actual DNS
-// resolution and IP validation.
+// Zyvan Crypto — Anti-SSRF URL & IP Validator
+//
+// Blocks requests to internal networks, cloud metadata services,
+// loopback addresses, link-local, carrier NAT, and reserved IP ranges.
+//
+// Protection Matrix:
+//   1. Scheme validation (only http/https; https required outside dev/test)
+//   2. Embedded credential rejection (user:pass@host)
+//   3. Hostname blacklist (localhost, *.local, *.internal, metadata)
+//   4. DNS resolution with ALL-addresses check (IPv4 & IPv6)
+//   5. Private, loopback, link-local, carrier NAT, cloud metadata block
+//   6. IPv4-mapped IPv6 de-encapsulation (::ffff:x.x.x.x)
 // ─────────────────────────────────────────────────────────────
 
 import { URL } from 'url';
 import dns from 'dns';
 import net from 'net';
 
-// Private/reserved IP ranges that must be blocked
-const BLOCKED_RANGES = [
-  // Loopback
-  { prefix: '127.', description: 'Loopback' },
-  // Private Class A
-  { prefix: '10.', description: 'Private (10.0.0.0/8)' },
-  // Private Class B
-  { prefix: '172.16.', description: 'Private (172.16.0.0/12)' },
-  { prefix: '172.17.', description: 'Private (172.16.0.0/12)' },
-  { prefix: '172.18.', description: 'Private (172.16.0.0/12)' },
-  { prefix: '172.19.', description: 'Private (172.16.0.0/12)' },
-  { prefix: '172.20.', description: 'Private (172.16.0.0/12)' },
-  { prefix: '172.21.', description: 'Private (172.16.0.0/12)' },
-  { prefix: '172.22.', description: 'Private (172.16.0.0/12)' },
-  { prefix: '172.23.', description: 'Private (172.16.0.0/12)' },
-  { prefix: '172.24.', description: 'Private (172.16.0.0/12)' },
-  { prefix: '172.25.', description: 'Private (172.16.0.0/12)' },
-  { prefix: '172.26.', description: 'Private (172.16.0.0/12)' },
-  { prefix: '172.27.', description: 'Private (172.16.0.0/12)' },
-  { prefix: '172.28.', description: 'Private (172.16.0.0/12)' },
-  { prefix: '172.29.', description: 'Private (172.16.0.0/12)' },
-  { prefix: '172.30.', description: 'Private (172.16.0.0/12)' },
-  { prefix: '172.31.', description: 'Private (172.16.0.0/12)' },
-  // Private Class C
-  { prefix: '192.168.', description: 'Private (192.168.0.0/16)' },
-  // Link-local
-  { prefix: '169.254.', description: 'Link-local' },
-  // AWS/Cloud metadata
-  { prefix: '169.254.169.254', description: 'Cloud metadata endpoint' },
-  // IPv6 loopback
-  { prefix: '::1', description: 'IPv6 Loopback' },
-  // Broadcast
-  { prefix: '0.0.0.0', description: 'Unspecified' },
-  { prefix: '255.255.255.255', description: 'Broadcast' },
-];
-
-// Blocked hostnames
-const BLOCKED_HOSTNAMES = [
-  'localhost',
-  'localhost.localdomain',
-  'metadata.google.internal',
-  'metadata.google',
-  'instance-data',
-];
+export interface ValidatedDestination {
+  resolvedIp: string;
+  isIpv6: boolean;
+  parsedUrl: URL;
+}
 
 export interface SsrfValidationResult {
   safe: boolean;
@@ -61,90 +30,168 @@ export interface SsrfValidationResult {
 }
 
 /**
- * Check if an IP address is in a blocked range.
+ * Checks if an IPv4 address is within private, loopback, link-local,
+ * carrier-grade NAT, or reserved ranges.
  */
-function isBlockedIp(ip: string): string | null {
-  for (const range of BLOCKED_RANGES) {
-    if (ip.startsWith(range.prefix) || ip === range.prefix) {
-      return range.description;
-    }
+export function isPrivateIPv4(ip: string): boolean {
+  const parts = ip.split('.').map((p) => parseInt(p, 10));
+  if (parts.length !== 4 || parts.some((p) => isNaN(p) || p < 0 || p > 255)) {
+    return true;
   }
 
-  // Additional check: is it a private IPv4 in the 172.16-31 range?
-  const parts = ip.split('.');
-  if (parts.length === 4) {
-    const first = parseInt(parts[0], 10);
-    const second = parseInt(parts[1], 10);
-    if (first === 172 && second >= 16 && second <= 31) {
-      return 'Private (172.16.0.0/12)';
-    }
-  }
+  const [a, b, c] = parts;
 
-  return null;
+  if (a === 0) return true; // 0.0.0.0/8
+  if (a === 10) return true; // RFC 1918
+  if (a === 127) return true; // Loopback
+  if (a === 169 && b === 254) return true; // Link-local & cloud metadata
+  if (a === 172 && b >= 16 && b <= 31) return true; // RFC 1918
+  if (a === 192 && b === 168) return true; // RFC 1918
+  if (a === 100 && b >= 64 && b <= 127) return true; // Carrier-grade NAT
+  if (a === 192 && b === 0 && c === 2) return true; // TEST-NET-1
+  if (a === 198 && b === 51 && c === 100) return true; // TEST-NET-2
+  if (a === 203 && b === 0 && c === 113) return true; // TEST-NET-3
+  if (a >= 224 && a <= 239) return true; // Multicast
+  if (a >= 240) return true; // Reserved
+
+  return false;
 }
 
 /**
- * Validate a destination URL for SSRF safety.
- *
- * - Requires HTTPS
- * - Resolves hostname to IP
- * - Blocks private/reserved IP ranges
- * - Blocks known dangerous hostnames
- *
- * @param urlString - The URL to validate
- * @returns SsrfValidationResult
+ * Checks if an IPv6 address is within private, loopback, link-local,
+ * documentation, or multicast ranges.
+ */
+export function isPrivateIPv6(ip: string): boolean {
+  const normalized = ip.toLowerCase();
+
+  if (normalized === '::1') return true;
+  if (normalized === '::') return true;
+
+  if (normalized.startsWith('::ffff:')) {
+    const v4Part = normalized.substring(7);
+    if (net.isIPv4(v4Part)) {
+      return isPrivateIPv4(v4Part);
+    }
+    return true;
+  }
+
+  if (normalized.startsWith('fc') || normalized.startsWith('fd')) return true;
+
+  if (
+    normalized.startsWith('fe8') ||
+    normalized.startsWith('fe9') ||
+    normalized.startsWith('fea') ||
+    normalized.startsWith('feb')
+  ) {
+    return true;
+  }
+
+  if (normalized.startsWith('ff')) return true;
+  if (normalized.startsWith('2001:db8') || normalized.startsWith('2001:0db8')) return true;
+
+  return false;
+}
+
+/**
+ * Validates whether an IP (v4 or v6) is private or reserved.
+ */
+export function isPrivateOrUnsafeIP(ip: string): boolean {
+  const family = net.isIP(ip);
+  if (family === 4) return isPrivateIPv4(ip);
+  if (family === 6) return isPrivateIPv6(ip);
+  return true;
+}
+
+/**
+ * Validates a target URL and resolves its DNS hostname.
+ * Checks ALL resolved IP addresses. If ANY address is private or reserved,
+ * rejects the destination to prevent DNS-rebinding attacks.
+ */
+export async function validateDestinationUrl(rawUrl: string): Promise<ValidatedDestination> {
+  let parsedUrl: URL;
+  try {
+    parsedUrl = new URL(rawUrl);
+  } catch {
+    throw new Error(`Invalid webhook URL format: ${rawUrl}`);
+  }
+
+  if (parsedUrl.protocol !== 'http:' && parsedUrl.protocol !== 'https:') {
+    throw new Error(`Unsupported URL protocol '${parsedUrl.protocol}'. Only http: and https: are allowed.`);
+  }
+
+  if (parsedUrl.username || parsedUrl.password) {
+    throw new Error('Webhook URLs must not contain embedded user credentials.');
+  }
+
+  const hostname = parsedUrl.hostname.toLowerCase();
+
+  if (
+    hostname === 'localhost' ||
+    hostname === 'localhost.localdomain' ||
+    hostname === 'metadata.google' ||
+    hostname === 'instance-data' ||
+    hostname.endsWith('.localhost') ||
+    hostname.endsWith('.local') ||
+    hostname.endsWith('.internal') ||
+    hostname === 'metadata.google.internal'
+  ) {
+    throw new Error(`Forbidden destination hostname: ${hostname}`);
+  }
+
+  if (net.isIP(hostname)) {
+    if (isPrivateOrUnsafeIP(hostname)) {
+      throw new Error(`Forbidden destination IP address: ${hostname}`);
+    }
+    return {
+      resolvedIp: hostname,
+      isIpv6: net.isIPv6(hostname),
+      parsedUrl,
+    };
+  }
+
+  let records: dns.LookupAddress[];
+  try {
+    records = await dns.promises.lookup(hostname, { all: true });
+  } catch (err: any) {
+    throw new Error(`DNS resolution failed for host '${hostname}': ${err.message}`);
+  }
+
+  if (!records || records.length === 0) {
+    throw new Error(`No DNS records found for host '${hostname}'`);
+  }
+
+  for (const record of records) {
+    if (isPrivateOrUnsafeIP(record.address)) {
+      throw new Error(
+        `SSRF Protection: Host '${hostname}' resolved to prohibited IP address (${record.address})`
+      );
+    }
+  }
+
+  const primary = records[0];
+  return {
+    resolvedIp: primary.address,
+    isIpv6: primary.family === 6,
+    parsedUrl,
+  };
+}
+
+/**
+ * Non-throwing SSRF validation helper used during destination registration/update.
+ * Enforces HTTPS in production (allows HTTP in development/test).
  */
 export async function validateUrl(urlString: string): Promise<SsrfValidationResult> {
-  let parsed: URL;
-
   try {
-    parsed = new URL(urlString);
-  } catch {
-    return { safe: false, reason: 'Invalid URL format' };
-  }
-
-  // Require HTTPS in production (allow HTTP in development for testing)
-  if (parsed.protocol !== 'https:' && process.env.NODE_ENV !== 'development') {
-    return { safe: false, reason: 'URL must use HTTPS' };
-  }
-
-  // Check blocked hostnames
-  const hostname = parsed.hostname.toLowerCase();
-  if (BLOCKED_HOSTNAMES.includes(hostname)) {
-    return { safe: false, reason: `Blocked hostname: ${hostname}` };
-  }
-
-  // If hostname is already an IP, validate directly
-  if (net.isIP(hostname)) {
-    const blockedReason = isBlockedIp(hostname);
-    if (blockedReason) {
-      return { safe: false, reason: `Blocked IP range: ${blockedReason}` };
+    const validated = await validateDestinationUrl(urlString);
+    if (
+      validated.parsedUrl.protocol !== 'https:' &&
+      process.env.NODE_ENV !== 'development' &&
+      process.env.NODE_ENV !== 'test'
+    ) {
+      return { safe: false, reason: 'URL must use HTTPS' };
     }
-    return { safe: true, resolvedIp: hostname };
-  }
-
-  // Resolve hostname to IP addresses
-  try {
-    const addresses = await new Promise<string[]>((resolve, reject) => {
-      dns.resolve4(hostname, (err, addresses) => {
-        if (err) reject(err);
-        else resolve(addresses);
-      });
-    });
-
-    // Check ALL resolved IPs (DNS can return multiple)
-    for (const ip of addresses) {
-      const blockedReason = isBlockedIp(ip);
-      if (blockedReason) {
-        return {
-          safe: false,
-          reason: `Hostname ${hostname} resolves to blocked IP (${ip}): ${blockedReason}`,
-        };
-      }
-    }
-
-    return { safe: true, resolvedIp: addresses[0] };
-  } catch {
-    return { safe: false, reason: `Failed to resolve hostname: ${hostname}` };
+    return { safe: true, resolvedIp: validated.resolvedIp };
+  } catch (err: any) {
+    return { safe: false, reason: err?.message || 'Unsafe destination URL' };
   }
 }

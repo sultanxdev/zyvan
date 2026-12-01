@@ -111,7 +111,7 @@ describe('Sliding Window Rate Limiter Middleware', () => {
       // Simulate auth middleware setting req.auth
       app.use((req, _res, next) => {
         (req as any).auth = {
-          type: 'apiKey',
+          type: 'api_key',
           apiKeyId: 'key_live_9999',
           organizationId: 'org_123',
         };

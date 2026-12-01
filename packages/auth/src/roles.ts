@@ -18,6 +18,6 @@ export const VALID_ROLES: Role[] = [
   ROLES.VIEWER,
 ];
 
-export function isValidRole(role: string): role is Role {
-  return VALID_ROLES.includes(role as Role);
+export function isValidRole(role: unknown): role is Role {
+  return typeof role === 'string' && VALID_ROLES.includes(role as Role);
 }
