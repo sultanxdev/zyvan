@@ -36,7 +36,8 @@ export function DocsHeader({
     { label: 'SDK', href: '/sdks/typescript-node' },
     { label: 'Guides', href: '/guides/verify-webhook-signatures' },
     { label: 'API Reference', href: '/api-reference/events' },
-    { label: 'Architecture', href: '/architecture/system-overview' },
+    { label: 'Signature Debugger', href: '/tools/signature-debugger' },
+    { label: 'Webhook Inbox', href: '/tools/webhook-inbox' },
   ];
 
   return (
