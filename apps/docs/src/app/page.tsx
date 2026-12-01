@@ -438,6 +438,36 @@ export default function DocsLandingPage() {
               Complete endpoints for events, destinations, deliveries, tenants, and DLQ replays.
             </p>
           </Link>
+
+          <Link
+            href="/tools/signature-debugger"
+            className="group rounded-xl border border-[#1B241F] bg-[#0B0D0C] p-5 hover:border-[#22C55E]/40 hover:bg-[#101412] transition-colors"
+          >
+            <div className="flex items-center gap-2 mb-2 text-[#22C55E]">
+              <ShieldCheck className="w-4 h-4" />
+              <h3 className="font-semibold text-sm text-zinc-100 group-hover:text-[#22C55E] transition-colors">
+                HMAC Signature Debugger
+              </h3>
+            </div>
+            <p className="text-xs text-zinc-400 leading-relaxed">
+              Test X-Zyvan-Signature headers, canonical payloads, and 300s replay tolerances interactively.
+            </p>
+          </Link>
+
+          <Link
+            href="/tools/webhook-inbox"
+            className="group rounded-xl border border-[#1B241F] bg-[#0B0D0C] p-5 hover:border-[#22C55E]/40 hover:bg-[#101412] transition-colors"
+          >
+            <div className="flex items-center gap-2 mb-2 text-[#22C55E]">
+              <Terminal className="w-4 h-4" />
+              <h3 className="font-semibold text-sm text-zinc-100 group-hover:text-[#22C55E] transition-colors">
+                Webhook Sandbox Inbox
+              </h3>
+            </div>
+            <p className="text-xs text-zinc-400 leading-relaxed">
+              Provision an ephemeral HTTP test endpoint and inspect signed payloads in real time.
+            </p>
+          </Link>
         </div>
       </section>
     </div>
