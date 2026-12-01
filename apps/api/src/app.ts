@@ -20,6 +20,7 @@ import { logger } from './lib/logger';
 import { connectRabbitMQ, disconnectRabbitMQ } from './lib/rabbitmq';
 import { disconnectRedis } from './lib/redis';
 import { metricsMiddleware, metricsRegistry, metricsAuthGuard } from './lib/metrics';
+import { getOpenApiSpec } from './lib/openapi';
 import { requestIdMiddleware } from './middleware/request-id';
 import { createIpRateLimiter, createIdentityRateLimiter } from './middleware/rate-limit';
 import { errorHandler } from './middleware/error-handler';
@@ -121,6 +122,7 @@ const ipRateLimit = createIpRateLimiter({
   skip: (req) =>
     req.path === '/health' ||
     req.path === '/ready' ||
+    req.path === '/openapi.json' ||
     req.path === '/v1' ||
     req.path === '/metrics',
 });
@@ -133,6 +135,14 @@ app.use(ipRateLimit);
 
 // Health & readiness (no auth required)
 app.use('/', healthRoutes);
+
+// OpenAPI 3.1 Specification (public developer contract)
+app.get('/openapi.json', (req, res) => {
+  const host = req.get('host');
+  const proto = req.protocol || 'http';
+  const serverUrl = host ? `${proto}://${host}` : config.betterAuthUrl;
+  res.json(getOpenApiSpec(serverUrl));
+});
 
 // Prometheus metrics (protected scraper endpoint)
 app.get('/metrics', metricsAuthGuard, async (_req, res) => {
