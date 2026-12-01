@@ -7,6 +7,7 @@ import path from 'path';
 import { z } from 'zod';
 
 // Automatically locate and load .env from monorepo root if available
+dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
 dotenv.config({ path: path.resolve(process.cwd(), '../../.env') });
 dotenv.config();
 
@@ -21,6 +22,7 @@ const envSchema = z.object({
   BETTER_AUTH_SECRET: z.string().min(16).default('zyvan_dev_better_auth_secret_99887766554433221100aabbccddeeff'),
   BETTER_AUTH_URL: z.string().url().default('http://localhost:4000'),
   CLIENT_ORIGIN: z.string().default('http://localhost:3000'),
+  DOCS_ORIGIN: z.string().default('http://localhost:3001'),
 
   // OAuth Credentials (optional)
   GITHUB_CLIENT_ID: z.string().optional(),
@@ -32,6 +34,21 @@ const envSchema = z.object({
   API_KEY_PEPPER: z.string().min(16).default('a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2'),
   ENCRYPTION_KEY: z.string().default('0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef'),
   HMAC_KEY_VERSION: z.string().default('v1'),
+
+  // Email Delivery (Resend or local SMTP/Mailpit)
+  RESEND_API_KEY: z.string().optional(),
+  EMAIL_FROM: z.string().default('Zyvan <noreply@zyvan.dev>'),
+  SMTP_HOST: z.string().optional(),
+  SMTP_PORT: z.coerce.number().optional(),
+
+  // Stripe Billing (optional)
+  STRIPE_SECRET_KEY: z.string().optional(),
+  STRIPE_WEBHOOK_SECRET: z.string().optional(),
+  STRIPE_SCALE_PRICE_ID: z.string().optional(),
+  STRIPE_SCALE_ANNUAL_PRICE_ID: z.string().optional(),
+
+  // Test/Dev Safety Overrides
+  ALLOW_TEST_LOCALHOST_WEBHOOKS: z.enum(['true', 'false']).optional().default('false'),
 
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace']).default('info'),
 });

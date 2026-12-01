@@ -1,7 +1,8 @@
 // ─────────────────────────────────────────────────────────────
 // Zyvan Auth — Better Auth Server Instance
 // Configured with Prisma Adapter, Organization Plugin,
-// Email/Password, Google OAuth, and GitHub OAuth.
+// Email/Password, Google OAuth, GitHub OAuth, Email Hooks,
+// and automatic OAuth workspace onboarding.
 // ─────────────────────────────────────────────────────────────
 
 import { betterAuth } from 'better-auth';
@@ -9,6 +10,14 @@ import { prismaAdapter } from 'better-auth/adapters/prisma';
 import { organization } from 'better-auth/plugins';
 import { getPrismaClient } from '@zyvan/db';
 import { getEnv } from '@zyvan/config';
+import { logger } from '@zyvan/logger';
+import {
+  sendEmail,
+  buildVerificationEmail,
+  buildPasswordResetEmail,
+  buildInvitationEmail,
+} from '@zyvan/email';
+import { ensureUserWorkspace } from './onboarding';
 
 const env = getEnv();
 const prisma = getPrismaClient();
@@ -22,6 +31,24 @@ export const auth = betterAuth({
   emailAndPassword: {
     enabled: true,
     autoSignIn: true,
+    async sendResetPassword({ user, url }) {
+      const resetUrl = url.replace(env.BETTER_AUTH_URL, env.CLIENT_ORIGIN);
+      const emailContent = buildPasswordResetEmail(resetUrl, user.name);
+      await sendEmail({
+        to: user.email,
+        ...emailContent,
+      });
+    },
+  },
+  emailVerification: {
+    sendOnSignUp: true,
+    async sendVerificationEmail({ user, url }) {
+      const emailContent = buildVerificationEmail(url, user.name);
+      await sendEmail({
+        to: user.email,
+        ...emailContent,
+      });
+    },
   },
   socialProviders: {
     github: {
@@ -39,8 +66,38 @@ export const auth = betterAuth({
     organization({
       allowUserToCreateOrganization: true,
       creatorRole: 'owner',
+      async sendInvitationEmail(data) {
+        const inviteUrl = `${env.CLIENT_ORIGIN}/accept-invite?id=${encodeURIComponent(data.id)}`;
+        const emailContent = buildInvitationEmail({
+          inviteUrl,
+          organizationName: data.organization.name,
+          inviterName: data.inviter.user.name || data.inviter.user.email,
+          role: data.role,
+        });
+        await sendEmail({
+          to: data.email,
+          ...emailContent,
+        });
+      },
     }),
   ],
+  databaseHooks: {
+    user: {
+      create: {
+        after: async (user) => {
+          try {
+            await ensureUserWorkspace({
+              userId: user.id,
+              name: user.name || user.email.split('@')[0],
+              email: user.email,
+            });
+          } catch (err) {
+            logger.error({ err, userId: user.id }, 'Failed to auto-provision workspace after user signup');
+          }
+        },
+      },
+    },
+  },
   session: {
     cookieCache: {
       enabled: true,
@@ -57,11 +114,16 @@ export const auth = betterAuth({
       secure: env.NODE_ENV === 'production',
     },
   },
-  trustedOrigins: [
-    env.CLIENT_ORIGIN,
-    'http://localhost:3000',
-    'http://127.0.0.1:3000',
-  ],
+  trustedOrigins: Array.from(
+    new Set([
+      env.CLIENT_ORIGIN,
+      env.DOCS_ORIGIN,
+      'http://localhost:3000',
+      'http://127.0.0.1:3000',
+      'http://localhost:3001',
+      'http://127.0.0.1:3001',
+    ])
+  ),
 });
 
 export type Auth = typeof auth;

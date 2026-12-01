@@ -1,13 +1,12 @@
 # ─────────────────────────────────────────────────────────────
 # Zyvan — Production Docker Compose Stack
-# Multi-container orchestration for the complete platform.
+# Multi-container orchestration for the complete SaaS platform.
 #
 # Usage:
 #   docker compose -f docker-compose.prod.yml up -d --build
 # ─────────────────────────────────────────────────────────────
 
 services:
-  # ─── 1. PostgreSQL (Source of Truth) ──────────────────────
   postgres:
     image: postgres:16-alpine
     container_name: zyvan-prod-postgres
@@ -26,7 +25,6 @@ services:
       timeout: 5s
       retries: 5
 
-  # ─── 2. Redis (Rate Limiting & Token Buckets) ───────────────
   redis:
     image: redis:7-alpine
     container_name: zyvan-prod-redis
@@ -41,7 +39,6 @@ services:
       timeout: 5s
       retries: 5
 
-  # ─── 3. RabbitMQ (AMQP Event Queue + TTL / DLX Retries) ─────
   rabbitmq:
     image: rabbitmq:3.13-management-alpine
     container_name: zyvan-prod-rabbitmq
@@ -60,7 +57,6 @@ services:
       timeout: 10s
       retries: 5
 
-  # ─── 4. Zyvan API (Express Ingestion & Management Engine) ───
   api:
     build:
       context: .
@@ -75,10 +71,12 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-zyvan}:${POSTGRES_PASSWORD:-zyvan_secret_prod}@postgres:5432/${POSTGRES_DB:-zyvan_prod}?schema=public
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-zyvan}:${RABBITMQ_PASS:-zyvan_secret_prod}@rabbitmq:5672
       REDIS_URL: redis://redis:6379
+      BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:-zyvan-production-better-auth-secret-change-me}
+      BETTER_AUTH_URL: ${BETTER_AUTH_URL:-http://localhost:3000/api/proxy}
+      CLIENT_ORIGIN: ${CLIENT_ORIGIN:-http://localhost:3000}
       API_KEY_PEPPER: ${API_KEY_PEPPER:-a1b2c3d4e5f6a7b8c9d0e1f2a3b4c5d6e7f8a9b0c1d2e3f4a5b6c7d8e9f0a1b2}
       ENCRYPTION_KEY: ${ENCRYPTION_KEY:-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef}
       HMAC_KEY_VERSION: v1
-      JWT_SECRET: ${JWT_SECRET:-zyvan-production-jwt-secret-change-in-prod}
       LOG_LEVEL: info
     depends_on:
       postgres:
@@ -88,7 +86,6 @@ services:
       redis:
         condition: service_healthy
 
-  # ─── 5. Zyvan Worker (Asynchronous Delivery & DLQ Worker) ────
   worker:
     build:
       context: .
@@ -109,8 +106,24 @@ services:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
+      redis:
+        condition: service_healthy
 
-  # ─── 6. Zyvan Web (Next.js Dashboard & Simulator) ───────────
+  docs:
+    build:
+      context: .
+      dockerfile: apps/docs/Dockerfile
+    container_name: zyvan-prod-docs
+    restart: always
+    ports:
+      - '3001:3001'
+    environment:
+      NODE_ENV: production
+      DOCS_API_BASE_URL: http://api:4000
+      NEXT_PUBLIC_APP_URL: ${CLIENT_ORIGIN:-http://localhost:3000}
+    depends_on:
+      - api
+
   web:
     build:
       context: .
@@ -122,9 +135,11 @@ services:
     environment:
       NODE_ENV: production
       BACKEND_API_URL: http://api:4000
+      DOCS_ORIGIN: http://docs:3001
       NEXT_PUBLIC_API_URL: /api/proxy
     depends_on:
       - api
+      - docs
 
 volumes:
   zyvan-prod-pgdata:

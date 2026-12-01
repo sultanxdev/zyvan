@@ -71,6 +71,12 @@ enum DeadLetterStatus {
   dismissed
 }
 
+enum TenantStatus {
+  active
+  paused
+  suspended
+}
+
 // ─── Better Auth Core Models ──────────────────────────────────────────────────
 
 model User {
@@ -144,27 +150,35 @@ model Verification {
 // ─── Better Auth Organization Plugin Models (Tenant Boundary) ─────────────────
 
 model Organization {
-  id        String   @id
-  name      String   @db.VarChar(255)
-  slug      String?  @unique @db.VarChar(255)
-  logo      String?  @db.VarChar(512)
-  createdAt DateTime @default(now()) @map("created_at")
-  metadata  String?  @db.Text
+  id                   String    @id
+  name                 String    @db.VarChar(255)
+  slug                 String?   @unique @db.VarChar(255)
+  logo                 String?   @db.VarChar(512)
+  createdAt            DateTime  @default(now()) @map("created_at")
+  metadata             String?   @db.Text
+  plan                 String    @default("developer") @db.VarChar(50)
+  stripeCustomerId     String?   @unique @map("stripe_customer_id") @db.VarChar(255)
+  stripeSubscriptionId String?   @map("stripe_subscription_id") @db.VarChar(255)
+  billingStatus        String    @default("active") @map("billing_status") @db.VarChar(50)
+  currentPeriodEnd     DateTime? @map("current_period_end")
 
   members     Member[]
   invitations Invitation[]
 
   // Zyvan Domain Resources (Organization-Scoped)
-  projects     Project[]
-  destinations Destination[]
-  events       Event[]
-  deliveries   Delivery[]
+  projects       Project[]
+  tenants        Tenant[]
+  destinations   Destination[]
+  events         Event[]
+  deliveries     Delivery[]
   apiKeys        ApiKey[]
   auditLogs      AuditLog[]
   outboxMessages OutboxMessage[]
   deadLetters    DeadLetter[]
   replays        Replay[]
   replayBatches  ReplayBatch[]
+  usageRollups   UsageRollup[]
+  sandboxInboxes SandboxInbox[]
 
   @@map("organizations")
 }
@@ -214,14 +228,43 @@ model Project {
   createdAt      DateTime      @default(now()) @map("created_at")
   updatedAt      DateTime      @updatedAt @map("updated_at")
 
-  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  apiKeys      ApiKey[]
-  destinations Destination[]
-  events       Event[]
+  organization   Organization   @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  tenants        Tenant[]
+  apiKeys        ApiKey[]
+  destinations   Destination[]
+  events         Event[]
+  usageRollups   UsageRollup[]
+  sandboxInboxes SandboxInbox[]
 
   @@unique([organizationId, slug])
   @@index([organizationId])
   @@map("projects")
+}
+
+// ─── End-Customer Tenants (Project-Scoped Multi-Tenancy) ────────────────────
+
+model Tenant {
+  id               String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String       @map("organization_id")
+  projectId        String       @map("project_id") @db.Uuid
+  externalId       String       @map("external_id") @db.VarChar(255)
+  name             String       @db.VarChar(255)
+  concurrencyLimit Int          @default(10) @map("concurrency_limit")
+  rateLimit        Int          @default(50) @map("rate_limit")
+  status           TenantStatus @default(active)
+  metadata         Json         @default("{}")
+  createdAt        DateTime     @default(now()) @map("created_at")
+  updatedAt        DateTime     @updatedAt @map("updated_at")
+
+  organization Organization  @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  project      Project       @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  destinations Destination[]
+  events       Event[]
+
+  @@unique([projectId, externalId])
+  @@index([organizationId])
+  @@index([projectId])
+  @@map("tenants")
 }
 
 // ─── Project Machine API Keys ────────────────────────────────────────────────
@@ -251,43 +294,55 @@ model ApiKey {
 // ─── Destinations ────────────────────────────────────────────────────────────
 
 model Destination {
-  id             String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  projectId      String   @map("project_id") @db.Uuid
-  organizationId String   @map("organization_id")
-  url            String   @db.VarChar(2048)
-  secretRef      String?  @map("secret_ref") @db.Text // Encrypted signing secret
-  retryPolicy    Json     @default("{}") @map("retry_policy") // { maxAttempts, baseDelay, maxDelay }
-  rateLimit      Int      @default(20) @map("rate_limit") // requests per second
-  active         Boolean  @default(true)
-  createdAt      DateTime @default(now()) @map("created_at")
-  updatedAt      DateTime @updatedAt @map("updated_at")
+  id                String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  projectId         String    @map("project_id") @db.Uuid
+  organizationId    String    @map("organization_id")
+  tenantId          String?   @map("tenant_id") @db.Uuid
+  name              String?   @db.VarChar(255)
+  url               String    @db.VarChar(2048)
+  eventTypes        String[]  @default([]) @map("event_types")
+  secretRef         String?   @map("secret_ref") @db.Text // Encrypted signing secret
+  previousSecretRef String?   @map("previous_secret_ref") @db.Text
+  secretRotatedAt   DateTime? @map("secret_rotated_at")
+  retryPolicy       Json      @default("{}") @map("retry_policy") // { maxAttempts, baseDelay, maxDelay }
+  rateLimit         Int       @default(20) @map("rate_limit") // requests per second
+  concurrencyLimit  Int       @default(5) @map("concurrency_limit")
+  active            Boolean   @default(true)
+  disabledReason    String?   @map("disabled_reason") @db.VarChar(255)
+  createdAt         DateTime  @default(now()) @map("created_at")
+  updatedAt         DateTime  @updatedAt @map("updated_at")
 
   project      Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  tenant       Tenant?      @relation(fields: [tenantId], references: [id], onDelete: SetNull)
   deliveries   Delivery[]
   deadLetters  DeadLetter[]
 
   @@index([projectId])
   @@index([organizationId])
+  @@index([tenantId])
   @@map("destinations")
 }
 
 // ─── Events ──────────────────────────────────────────────────────────────────
 
 model Event {
-  id             String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  projectId      String      @map("project_id") @db.Uuid
-  organizationId String      @map("organization_id")
-  eventType      String      @map("event_type") @db.VarChar(255)
-  idempotencyKey String      @map("idempotency_key") @db.VarChar(255)
-  payload        Json        @default("{}")
-  headers        Json        @default("{}")
-  status         EventStatus @default(queued)
-  createdAt      DateTime    @default(now()) @map("created_at")
-  updatedAt      DateTime    @updatedAt @map("updated_at")
+  id               String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  projectId        String      @map("project_id") @db.Uuid
+  organizationId   String      @map("organization_id")
+  tenantId         String?     @map("tenant_id") @db.Uuid
+  externalTenantId String?     @map("external_tenant_id") @db.VarChar(255)
+  eventType        String      @map("event_type") @db.VarChar(255)
+  idempotencyKey   String      @map("idempotency_key") @db.VarChar(255)
+  payload          Json        @default("{}")
+  headers          Json        @default("{}")
+  status           EventStatus @default(queued)
+  createdAt        DateTime    @default(now()) @map("created_at")
+  updatedAt        DateTime    @updatedAt @map("updated_at")
 
   project      Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  tenant       Tenant?      @relation(fields: [tenantId], references: [id], onDelete: SetNull)
   deliveries   Delivery[]
   replays      Replay[]
   deadLetters  DeadLetter[]
@@ -295,6 +350,8 @@ model Event {
   @@unique([projectId, idempotencyKey])
   @@index([projectId])
   @@index([organizationId])
+  @@index([tenantId])
+  @@index([externalTenantId])
   @@index([eventType])
   @@index([status])
   @@index([createdAt])
@@ -484,5 +541,69 @@ model OutboxMessage {
   @@index([lockedAt, createdAt])
   @@index([organizationId, createdAt])
   @@map("outbox_messages")
+}
+
+// ─── Monthly Usage Rollups (Billing & Quotas) ───────────────────────────────
+
+model UsageRollup {
+  id               String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  organizationId   String   @map("organization_id")
+  projectId        String?  @map("project_id") @db.Uuid
+  periodMonth      String   @map("period_month") @db.VarChar(7)
+  eventsIngested   Int      @default(0) @map("events_ingested")
+  deliveriesSent   Int      @default(0) @map("deliveries_sent")
+  deliveriesFailed Int      @default(0) @map("deliveries_failed")
+  updatedAt        DateTime @updatedAt @map("updated_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  project      Project?     @relation(fields: [projectId], references: [id], onDelete: Cascade)
+
+  @@unique([organizationId, periodMonth])
+  @@index([projectId, periodMonth])
+  @@map("usage_rollups")
+}
+
+// ─── Built-In Webhook Sandbox Inbox ─────────────────────────────────────────
+
+model SandboxInbox {
+  id              String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  token           String   @unique @db.VarChar(64)
+  organizationId  String?  @map("organization_id")
+  projectId       String?  @map("project_id") @db.Uuid
+  name            String   @default("Ephemeral Webhook Inbox") @db.VarChar(255)
+  responseStatus  Int      @default(200) @map("response_status")
+  responseDelayMs Int      @default(0) @map("response_delay_ms")
+  responseBody    String   @default("{\"ok\":true}") @map("response_body") @db.Text
+  signingSecret   String?  @map("signing_secret") @db.Text
+  expiresAt       DateTime @map("expires_at")
+  createdAt       DateTime @default(now()) @map("created_at")
+
+  organization Organization?    @relation(fields: [organizationId], references: [id], onDelete: SetNull)
+  project      Project?         @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  requests     SandboxRequest[]
+
+  @@index([token])
+  @@index([expiresAt])
+  @@map("sandbox_inboxes")
+}
+
+model SandboxRequest {
+  id                String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  inboxId           String   @map("inbox_id") @db.Uuid
+  method            String   @db.VarChar(16)
+  path              String   @db.VarChar(512)
+  headers           Json     @default("{}")
+  body              String   @default("") @db.Text
+  query             Json     @default("{}")
+  signatureHeader   String?  @map("signature_header") @db.VarChar(255)
+  timestampHeader   String?  @map("timestamp_header") @db.VarChar(64)
+  signatureVerified Boolean? @map("signature_verified")
+  respondedStatus   Int      @default(200) @map("responded_status")
+  receivedAt        DateTime @default(now()) @map("received_at")
+
+  inbox SandboxInbox @relation(fields: [inboxId], references: [id], onDelete: Cascade)
+
+  @@index([inboxId, receivedAt])
+  @@map("sandbox_requests")
 }
 

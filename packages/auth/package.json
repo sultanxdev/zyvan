@@ -13,9 +13,12 @@
   "dependencies": {
     "@prisma/client": "^6.8.0",
     "@zyvan/config": "workspace:*",
+    "@zyvan/crypto": "workspace:*",
     "@zyvan/db": "workspace:*",
+    "@zyvan/email": "workspace:*",
     "@zyvan/logger": "workspace:*",
     "@zyvan/types": "workspace:*",
+    "@zyvan/validation": "workspace:*",
     "better-auth": "^1.2.9"
   },
   "devDependencies": {

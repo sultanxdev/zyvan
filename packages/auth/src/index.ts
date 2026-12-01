@@ -13,3 +13,6 @@ export { getOrganizationMembership, listUserOrganizations } from './organization
 export type { OrgMembership } from './organization';
 export { logAuditEvent } from './audit';
 export type { AuditLogParams } from './audit';
+export { ensureUserWorkspace } from './onboarding';
+export type { OnboardingResult } from './onboarding';
+export { hashPassword, verifyPassword } from 'better-auth/crypto';

@@ -40,6 +40,26 @@ export function createAppError(code: ErrorCode, message: string, details: Record
   return new AppError(code, message, ERROR_STATUS_MAP[code], details);
 }
 
+interface ZodLikeIssue {
+  path: Array<string | number>;
+  message: string;
+}
+
+interface ZodLikeError extends Error {
+  issues: ZodLikeIssue[];
+}
+
+function isZodValidationError(err: unknown): err is ZodLikeError {
+  if (err instanceof ZodError) {
+    return true;
+  }
+  return (
+    err instanceof Error &&
+    err.name === 'ZodError' &&
+    Array.isArray((err as Partial<ZodLikeError>).issues)
+  );
+}
+
 export function errorHandler(err: Error, req: Request, res: Response, _next: NextFunction): void {
   // Handle AppError (our custom errors)
   if (err instanceof AppError) {
@@ -52,14 +72,14 @@ export function errorHandler(err: Error, req: Request, res: Response, _next: Nex
     return;
   }
 
-  // Handle Zod validation errors
-  if (err instanceof ZodError) {
+  // Handle Zod validation errors (supports cross-package CJS/ESM Zod instances)
+  if (isZodValidationError(err)) {
     res.status(400).json({
       code: 'invalid_request',
       message: 'Validation failed',
       request_id: req.requestId || 'unknown',
       details: {
-        errors: err.errors.map((e) => ({
+        errors: err.issues.map((e) => ({
           path: e.path.join('.'),
           message: e.message,
         })),

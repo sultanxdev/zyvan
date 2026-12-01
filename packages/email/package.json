@@ -1,0 +1,20 @@
+{
+  "name": "@zyvan/email",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Transactional email delivery via Resend, SMTP (Mailpit), or structured dev logger",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@zyvan/config": "workspace:*",
+    "@zyvan/logger": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0"
+  }
+}
