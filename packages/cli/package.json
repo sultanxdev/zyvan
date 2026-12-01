@@ -1,0 +1,21 @@
+{
+  "name": "@zyvan/cli",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Official Zyvan developer CLI for event dispatching, DLQ recovery, and local webhook forwarding",
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "bin": {
+    "zyvan": "./dist/bin.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "typescript": "^5.7.0",
+    "vitest": "^3.1.0"
+  }
+}
