@@ -48,7 +48,7 @@ async function handleProxy(request: NextRequest, params: { path: string[] }) {
       method: request.method,
       headers,
       body,
-      signal: AbortSignal.timeout(5000),
+      signal: AbortSignal.timeout(15000),
     });
 
     const responseData = await response.text();

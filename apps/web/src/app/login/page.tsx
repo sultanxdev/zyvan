@@ -14,7 +14,7 @@ export default function LoginPage() {
   const [password, setPassword] = useState('');
   const [loadingAction, setLoadingAction] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const { loginWithEmail, loginWithGoogle, loginWithGitHub } = useAuth();
+  const { loginWithEmail, loginWithGoogle, loginWithGitHub, loginWithDemo } = useAuth();
   const router = useRouter();
 
   const handleEmailSubmit = async (e: React.FormEvent) => {
