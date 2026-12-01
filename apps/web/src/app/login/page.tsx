@@ -58,11 +58,18 @@ export default function LoginPage() {
   };
 
   const handleQuickDemo = async () => {
+    setError(null);
     setEmail('developer@zyvan.dev');
     setPassword('zyvan_secure_2026');
     setLoadingAction('demo');
-    await loginWithEmail('developer@zyvan.dev', 'zyvan_secure_2026');
-    router.push('/dashboard');
+    try {
+      await loginWithDemo();
+      router.push('/dashboard');
+    } catch (err: any) {
+      setError(err?.message || 'Demo login failed. Ensure the API and database are running.');
+    } finally {
+      setLoadingAction(null);
+    }
   };
 
   return (
