@@ -1,0 +1,74 @@
+---
+title: "Next.js App Router"
+description: "Verify X-Zyvan-Signature over raw unparsed request bodies and emit signed events safely in Next.js App Router Route Handlers."
+category: "INTEGRATIONS"
+order: 1
+readTime: "5 min"
+---
+
+Next.js App Router Route Handlers expose the raw request body directly via `await request.text()`, making HMAC-SHA256 webhook verification with `@zyvan/sdk` straightforward.
+
+---
+
+## 1. Webhook Receiver Route (`app/api/webhooks/zyvan/route.ts`)
+
+```typescript
+import { webhooks, WebhookVerificationError } from '@zyvan/sdk';
+
+export async function POST(request: Request) {
+  // Always read the exact raw UTF-8 body before parsing JSON
+  const rawBody = await request.text();
+
+  try {
+    const event = webhooks.constructEvent({
+      payload: rawBody,
+      headers: request.headers,
+      secret: [
+        process.env.ZYVAN_WEBHOOK_SECRET!,
+        process.env.ZYVAN_WEBHOOK_SECRET_PREVIOUS!,
+      ].filter(Boolean),
+      toleranceSec: 300,
+    });
+
+    switch (event.type) {
+      case 'order.completed':
+        console.log('Order fulfilled:', event.data);
+        break;
+      default:
+        console.log('Unhandled event:', event.type);
+    }
+
+    return Response.json({ received: true });
+  } catch (err) {
+    if (err instanceof WebhookVerificationError) {
+      return new Response(`Invalid signature [${err.code}]`, { status: 401 });
+    }
+    return new Response('Internal Server Error', { status: 500 });
+  }
+}
+```
+
+<Callout type="warning" title="Avoid Double-Reading Request Body">
+  Never call `await request.json()` before `await request.text()`. Always verify the raw string first, then inspect `event.data`.
+</Callout>
+
+---
+
+## 2. Sending Events from Server Actions or Route Handlers
+
+```typescript
+import { ZyvanClient } from '@zyvan/sdk';
+
+const zyvan = new ZyvanClient({
+  apiKey: process.env.ZYVAN_API_KEY!,
+});
+
+export async function publishOrderCompleted(orderId: string, customerId: string) {
+  return zyvan.events.send({
+    type: 'order.completed',
+    tenantId: customerId,
+    idempotencyKey: `order_${orderId}_completed`,
+    payload: { orderId },
+  });
+}
+```

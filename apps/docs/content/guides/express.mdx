@@ -1,0 +1,52 @@
+---
+title: "Express / Node.js"
+description: "Configure express.raw() middleware before JSON parsers so HMAC-SHA256 webhook signatures verify reliably in Express and Node.js."
+category: "INTEGRATIONS"
+order: 2
+readTime: "4 min"
+---
+
+When receiving Zyvan webhooks in Express, standard `express.json()` middleware parses and discards the raw byte buffer. Always mount `express.raw({ type: 'application/json' })` on your webhook route first.
+
+---
+
+## Express Receiver Example
+
+```typescript
+import express from 'express';
+import { webhooks, WebhookVerificationError } from '@zyvan/sdk';
+
+const app = express();
+
+// Mount raw body middleware BEFORE express.json() on your webhook route
+app.post(
+  '/api/webhooks/zyvan',
+  express.raw({ type: 'application/json' }),
+  (req, res) => {
+    const rawBody = req.body instanceof Buffer ? req.body.toString('utf8') : String(req.body);
+
+    try {
+      const event = webhooks.constructEvent({
+        payload: rawBody,
+        headers: req.headers,
+        secret: process.env.ZYVAN_WEBHOOK_SECRET!,
+        toleranceSec: 300,
+      });
+
+      // Return 200 immediately; enqueue heavy processing asynchronously
+      res.status(200).json({ received: true, type: event.type });
+    } catch (err) {
+      if (err instanceof WebhookVerificationError) {
+        return res.status(401).json({ error: err.message, code: err.code });
+      }
+      return res.status(500).json({ error: 'Internal Server Error' });
+    }
+  }
+);
+
+app.use(express.json());
+```
+
+<Callout type="tip" title="Testing Locally">
+  Run `zyvan listen --forward-to http://localhost:3005/api/webhooks/zyvan` to stream signed deliveries from a sandbox inbox directly into Express.
+</Callout>
