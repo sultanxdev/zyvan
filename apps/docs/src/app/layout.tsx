@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Inter, JetBrains_Mono } from 'next/font/google';
 import { MotionConfig } from 'motion/react';
 import './globals.css';
-import { SITE_CONFIG } from '@/lib/constants';
+import { DOCS_BASE_PATH, SITE_CONFIG } from '@/lib/constants';
 import { getNavigation, getSearchIndex } from '@/lib/content';
 import { DocsShell } from '@/components/layout/DocsShell';
 
