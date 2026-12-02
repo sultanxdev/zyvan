@@ -7,6 +7,7 @@ import { DocsSidebar } from './DocsSidebar';
 import { DocsSearch } from './DocsSearch';
 import { DocsFooter } from './DocsFooter';
 import type { NavGroup, SearchDocItem } from '@/lib/types';
+import { DOCS_BASE_PATH } from '@/lib/constants';
 
 interface DocsShellProps {
   groups: NavGroup[];
@@ -95,7 +96,14 @@ export function DocsShell({ groups, searchIndex, children }: DocsShellProps) {
               className="relative w-76 max-w-[85vw] h-full bg-[#0B0D0C] border-r border-[#1B241F] shadow-2xl flex flex-col z-10"
             >
               <div className="p-4 border-b border-[#1B241F] flex items-center justify-between">
-                <span className="font-bold text-sm text-zinc-100">Zyvan Docs</span>
+                <div className="flex items-center gap-2">
+                  <img
+                    src={`${DOCS_BASE_PATH}/logo.png`}
+                    alt="Zyvan logo"
+                    className="h-6 w-6 rounded-md object-cover border border-[#22C55E]/30"
+                  />
+                  <span className="font-bold text-sm text-zinc-100">zyvan docs</span>
+                </div>
                 <button
                   type="button"
                   onClick={() => setIsMobileNavOpen(false)}

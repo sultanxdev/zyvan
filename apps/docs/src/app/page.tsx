@@ -119,7 +119,7 @@ export default function DocsLandingPage() {
         <div>
           <div className="flex items-center gap-2 mb-1">
             <Layers className="w-4 h-4 text-[#22C55E]" />
-            <h2 className="text-sm font-bold text-zinc-100 uppercase tracking-wider font-mono">
+            <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
               Core Architectural Guarantees
             </h2>
           </div>
@@ -266,7 +266,7 @@ export default function DocsLandingPage() {
       {/* 5. In-House Webhooks vs Zyvan Comparison Table */}
       <section className="space-y-4">
         <div>
-          <h2 className="text-sm font-bold text-zinc-100 uppercase tracking-wider font-mono">
+          <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
             In-House Webhooks vs. Zyvan Engine
           </h2>
           <p className="text-sm text-zinc-400">
@@ -339,7 +339,7 @@ export default function DocsLandingPage() {
       {/* 6. Explore Documentation Sections */}
       <section className="space-y-6">
         <div>
-          <h2 className="text-sm font-bold text-zinc-100 uppercase tracking-wider font-mono">
+          <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight">
             Explore Documentation &amp; Tools
           </h2>
           <p className="text-sm text-zinc-400">

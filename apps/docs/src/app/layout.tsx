@@ -38,6 +38,14 @@ export const metadata: Metadata = {
   ],
   authors: [{ name: 'Zyvan Team', url: 'https://zyvan.dev' }],
   creator: 'Zyvan',
+  icons: {
+    icon: [
+      { url: `${DOCS_BASE_PATH}/icon.png`, type: 'image/png' },
+      { url: `${DOCS_BASE_PATH}/logo.png`, type: 'image/png' },
+    ],
+    shortcut: `${DOCS_BASE_PATH}/logo.png`,
+    apple: `${DOCS_BASE_PATH}/logo.png`,
+  },
   openGraph: {
     type: 'website',
     locale: 'en_US',

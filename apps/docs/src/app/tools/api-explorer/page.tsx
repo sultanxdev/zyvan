@@ -220,7 +220,7 @@ export default function ApiExplorerPage() {
         <section className="space-y-3">
           <div className="flex items-center gap-2">
             <Terminal className="w-4 h-4 text-[#22C55E]" />
-            <h2 className="text-sm font-bold uppercase tracking-wider font-mono text-zinc-200">
+            <h2 className="text-base font-bold tracking-tight text-white">
               Live Request Runner
             </h2>
           </div>

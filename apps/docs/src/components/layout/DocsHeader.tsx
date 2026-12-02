@@ -61,15 +61,18 @@ export function DocsHeader({
           </button>
 
           <Link href="/" className="flex items-center gap-2.5 group">
-            <div className="relative flex h-7 w-7 items-center justify-center rounded-md border border-[#22C55E]/40 bg-[#0B0D0C] text-[#22C55E] font-mono font-bold text-sm shadow-[0_0_12px_rgba(34,197,94,0.18)] group-hover:border-[#22C55E] transition-colors">
-              Z
-              <span className="absolute -top-0.5 -right-0.5 h-1.5 w-1.5 rounded-full bg-[#22C55E] motion-safe:animate-pulse" />
+            <div className="relative h-7 w-7 overflow-hidden rounded-lg border border-[#22C55E]/30 bg-black shadow-[0_0_12px_rgba(34,197,94,0.2)] group-hover:border-[#22C55E] transition-colors shrink-0">
+              <img
+                src={`${DOCS_BASE_PATH}/logo.png`}
+                alt="Zyvan Docs logo"
+                className="h-full w-full object-cover"
+              />
             </div>
             <div className="flex items-baseline gap-1.5">
               <span className="font-bold text-sm text-white tracking-tight lowercase">
                 zyvan
               </span>
-              <span className="font-mono text-[#22C55E] text-xs font-semibold">
+              <span className="font-semibold text-[#22C55E] text-xs">
                 docs
               </span>
               <span className="hidden sm:inline-flex font-mono rounded bg-[#101412] border border-[#1B241F] px-1.5 py-0.5 text-[10px] text-zinc-400 ml-1">

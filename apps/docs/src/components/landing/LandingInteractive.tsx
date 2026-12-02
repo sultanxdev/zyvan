@@ -431,7 +431,7 @@ export function LandingInteractive() {
           <div>
             <div className="flex items-center gap-2 mb-1">
               <Activity className="w-4 h-4 text-[#22C55E]" />
-              <h3 className="text-sm font-bold text-white uppercase tracking-wider font-mono">
+              <h3 className="text-base font-bold text-white tracking-tight">
                 Event Execution Pipeline
               </h3>
             </div>
