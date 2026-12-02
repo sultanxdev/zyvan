@@ -1,0 +1,64 @@
+---
+title: "Destinations"
+description: "Configure webhook target URLs, wildcard event subscriptions, AES-256-GCM encrypted secrets, SSRF protection, and lifecycle states."
+category: "CORE CONCEPTS"
+order: 2
+readTime: "5 min"
+---
+
+A **Destination** is a registered HTTPS endpoint in Zyvan configured to receive signed webhook payloads when matching events are published.
+
+---
+
+## Destination Lifecycle
+
+```mermaid
+stateDiagram-v2
+    [*] --> ACTIVE: Created via Dashboard or API
+    ACTIVE --> PAUSED: Manually Paused
+    PAUSED --> ACTIVE: Manually Resumed
+    ACTIVE --> DISABLED: Repeated 404/410 Errors
+    DISABLED --> ACTIVE: Endpoint Updated
+    ACTIVE --> [*]: Deleted
+```
+
+- **`ACTIVE`**: Dispatches all matching events immediately.
+- **`PAUSED`**: Holds outgoing deliveries without deleting secrets or configuration (useful during customer maintenance windows).
+- **`DISABLED`**: Automatically disabled after repeated unrecoverable `404`/`410` responses to preserve worker capacity.
+
+---
+
+## Configuration Schema
+
+| Field | Type | Required | Default | Description |
+| :--- | :--- | :--- | :--- | :--- |
+| `url` | `string` | **Yes** | — | Public HTTPS target URL (`http://` allowed for localhost in development). |
+| `description` | `string?` | No | `null` | Human-readable label for the endpoint. |
+| `event_types` | `string[]` | No | `["*"]` | Wildcard filters such as `["order.*", "invoice.paid"]`. |
+| `secret` | `string?` | No | Auto-gen | HMAC signing secret (`whsec_...`). |
+| `rate_limit` | `number` | No | `100` | Maximum dispatches per second to this destination. |
+| `retry_policy` | `object` | No | Default | Exponential backoff limits (`max_attempts`, `initial_interval_sec`, `backoff_multiplier`, `max_interval_sec`). |
+
+---
+
+## Zero-Knowledge Secret Storage (AES-256-GCM)
+
+Every destination receives a `whsec_...` secret encrypted at rest using **AES-256-GCM** with a unique 96-bit IV and 128-bit authentication tag. Secrets are only returned in plaintext at creation or rotation and decrypted strictly in worker memory for the millisecond needed to compute HMAC signatures. See [Destinations API](/api/destinations) for zero-downtime secret rotation (`POST /v1/destinations/:id/rotate-secret`).
+
+---
+
+## SSRF Defense in Depth
+
+Because webhook workers initiate outbound HTTP requests to user-supplied URLs, Zyvan enforces strict pre-dispatch safeguards:
+
+<Steps>
+  <Step number={1} title="Protocol & Port Restrictions">
+    Production environments permit `https://` on port `443` only (local development allows `http://localhost` on standard test ports).
+  </Step>
+  <Step number={2} title="Private CIDR & Cloud Metadata Blocklist">
+    DNS results are checked against loopback (`127.0.0.0/8`), RFC 1918 private networks (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`), and cloud metadata IPs (`169.254.169.254`, `fd00::/8`).
+  </Step>
+  <Step number={3} title="DNS Pinning (Rebinding Prevention)">
+    Workers resolve DNS first, validate the IP against blocklists, and pin the TCP socket directly to that verified IP so a malicious TTL=0 DNS swap cannot redirect traffic internally.
+  </Step>
+</Steps>

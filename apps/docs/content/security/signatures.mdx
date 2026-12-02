@@ -1,0 +1,68 @@
+---
+title: "Verify Signatures"
+description: "Cryptographic specification for X-Zyvan-Signature and X-Zyvan-Timestamp, replay window enforcement, and zero-downtime secret rotation."
+category: "SECURITY & RELIABILITY"
+order: 1
+readTime: "5 min"
+---
+
+Every outbound webhook from Zyvan is signed using **HMAC-SHA256** and the destination's secret (`whsec_...`) so your application can verify authenticity and payload integrity.
+
+---
+
+## Signature Headers
+
+| Header | Example | Description |
+| :--- | :--- | :--- |
+| `X-Zyvan-Timestamp` | `1774353600` | Unix epoch seconds when the attempt was signed. |
+| `X-Zyvan-Signature` | `v1=9f86d081884c7d659a...` | Hex HMAC-SHA256 digest over `${timestamp}.${rawBody}`. |
+| `X-Zyvan-Signature-Previous` | `v1=4c92a17b2e80d11c...` | Emitted during secret rotation using the previous secret for zero-downtime rollovers. |
+
+Zyvan also accepts the combined `t=...,v1=...` format in `webhooks.constructEvent()`.
+
+---
+
+## Canonical Signed Payload
+
+```text
+CanonicalString = "${X-Zyvan-Timestamp}.${RawUTF8RequestBody}"
+Signature       = "v1=" + HMAC_SHA256_HEX(signingSecret, CanonicalString)
+```
+
+---
+
+## 3 Verification Rules
+
+<Steps>
+  <Step number={1} title="Hash Raw Unparsed Bytes">
+    Always read the raw request string/Buffer (`await request.text()` or `express.raw(...)`). Re-serializing parsed JSON alters spacing and key ordering, breaking the digest.
+  </Step>
+
+  <Step number={2} title="Enforce Timestamp Tolerance (300s)">
+    Reject stale payloads where `|nowSeconds - timestamp| > 300` to block replay attacks.
+  </Step>
+
+  <Step number={3} title="Compare in Constant Time">
+    Use `crypto.timingSafeEqual` (or `webhooks.constructEvent()` from `@zyvan/sdk`) rather than `===` to eliminate timing side channels.
+  </Step>
+</Steps>
+
+---
+
+## Zero-Dependency SDK Verification
+
+```typescript
+import { webhooks, WebhookVerificationError } from '@zyvan/sdk';
+
+const event = webhooks.constructEvent({
+  payload: rawBody,
+  headers: request.headers,
+  secret: [
+    process.env.ZYVAN_WEBHOOK_SECRET!,
+    process.env.ZYVAN_WEBHOOK_SECRET_PREVIOUS!, // Optional rotation grace secret
+  ],
+  toleranceSec: 300,
+});
+```
+
+Ready to wire into your framework? Follow the [Next.js App Router](/guides/nextjs) or [Express / Node.js](/guides/express) guide, or inspect live payloads offline in the [HMAC Signature Debugger](/tools/signature-debugger).

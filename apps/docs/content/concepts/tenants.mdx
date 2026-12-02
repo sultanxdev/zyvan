@@ -1,0 +1,47 @@
+---
+title: "Tenants & Quotas"
+description: "Isolate B2B customer traffic using Projects for environment separation and Tenants for fair-share concurrency and rate caps."
+category: "CORE CONCEPTS"
+order: 3
+readTime: "4 min"
+---
+
+Multi-tenant platforms serve thousands of distinct customer workspaces with wildly uneven traffic bursts and endpoint reliability. Zyvan isolates traffic across two levels: **Projects** and **Tenants**.
+
+```text
+Organization
+ ├── Project: Production (prj_prod_01...)
+ │    ├── Tenant: Acme Corp (concurrency: 20, rate: 200/s)
+ │    └── Tenant: Globex Corp (concurrency: 5, rate: 50/s)
+ └── Project: Staging (prj_stg_02...)
+```
+
+---
+
+## 1. Projects (Environment Boundaries)
+
+A **Project** scopes API keys (`zyvan_live_...`, `zyvan_test_...`), destinations, monthly plan quotas, and audit logs cleanly between `production`, `staging`, and `development`.
+
+---
+
+## 2. Tenants (Noisy-Neighbor Protection)
+
+Without tenant isolation, a single customer experiencing a 10-second endpoint timeout or sending a 50,000-event burst saturates shared worker pools and delays webhooks for everyone else.
+
+```mermaid
+graph TD
+    Q[Event Ingestion] --> R[Tenant Concurrency Router]
+    R --> T1["Acme Corp: 10/10 In-Flight (Buffered)"]
+    R --> T2["Globex Corp: 1/5 In-Flight (Dispatched)"]
+    R --> T3["Initech: 2/10 In-Flight (Dispatched)"]
+    T2 --> W[Worker Delivery Pool]
+    T3 --> W
+```
+
+| Parameter | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `concurrencyLimit` | `integer` | `5` | Max simultaneous in-flight HTTP requests for this tenant. |
+| `rateLimit` | `integer` | `100` | Maximum webhook requests dispatched per second. |
+| `status` | `string` | `ACTIVE` | Set to `PAUSED` to halt dispatches for a single tenant without impacting others. |
+
+When an event specifies `tenantId`, workers acquire a lease from that tenant's concurrency semaphore before dispatching. Other tenants continue delivering immediately. See the [Multi-Tenant Quotas](/guides/multi-tenant) guide and [Tenants API](/api/tenants).

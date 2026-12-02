@@ -1,0 +1,55 @@
+---
+title: "Idempotency"
+description: "Prevent duplicate event ingestion and accidental replays with PostgreSQL-backed 24-hour idempotency keys."
+category: "CORE CONCEPTS"
+order: 4
+readTime: "5 min"
+---
+
+Network timeouts happen after a server has already committed work. Without idempotency, retrying an unacknowledged `POST /v1/events` call creates duplicate webhooks, double charges, or corrupted downstream state.
+
+Zyvan eliminates duplicates using **database-enforced atomic deduplication** over a rolling 24-hour window per project.
+
+---
+
+## How Deduplication Works
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor App as Client App
+    participant API as Zyvan API
+    participant DB as PostgreSQL (Unique Index)
+
+    App->>API: POST /v1/events (Idempotency-Key: "tx_order_998124")
+    API->>DB: INSERT INTO events (project_id, idempotency_key, ...)
+    DB-->>API: Row Created
+    API-->>App: 202 Accepted (event_id: "evt_01", duplicate: false)
+
+    Note over App,API: Response drops in transit; client retries
+
+    App->>API: POST /v1/events (Idempotency-Key: "tx_order_998124")
+    API->>DB: INSERT / Conflict Check
+    API-->>App: 200 OK (event_id: "evt_01", duplicate: true)
+```
+
+---
+
+## Core Behavioral Rules
+
+1. **24-Hour Active Window**: Keys are unique within `(project_id, idempotency_key)` over 24 hours.
+2. **Conflict Guard (`409 Conflict`)**: Reusing the same `Idempotency-Key` with a different `type` or `data` payload is rejected with `409 Conflict` (`code: "conflict"`).
+3. **Mutating Endpoints Protected**: Attach `Idempotency-Key` on both `POST /v1/events` and replay calls (`POST /v1/dead-letters/:id/replay`, `/v1/dead-letters/replay-bulk`) so automatic SDK retries remain strictly safe.
+
+<Callout type="tip" title="Deterministic Key Naming">
+  Derive keys from business entities (`order_${order.id}_shipped`, `inv_${invoice.id}_paid`) rather than generating fresh random UUIDs inside retry loops.
+</Callout>
+
+```typescript
+const res = await zyvan.events.send({
+  type: 'invoice.paid',
+  idempotencyKey: `inv_${invoice.id}_paid`,
+  tenantId: customer.id,
+  payload: { invoiceId: invoice.id, amount: invoice.amount },
+});
+```
