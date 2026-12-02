@@ -23,7 +23,6 @@ export function DocsShell({ groups, searchIndex, children }: DocsShellProps) {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isAskAiOpen, setIsAskAiOpen] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
 
   useEffect(() => {
@@ -89,23 +88,18 @@ export function DocsShell({ groups, searchIndex, children }: DocsShellProps) {
       <div className="min-h-screen flex flex-col bg-[var(--t-bg)] text-[var(--t-text)] font-sans">
         <DocsHeader
           onOpenSearch={() => setIsSearchOpen(true)}
-          onOpenAskAi={() => setIsAskAiOpen(true)}
           onToggleMobileNav={() => setIsMobileNavOpen((prev) => !prev)}
           isMobileNavOpen={isMobileNavOpen}
-          onToggleSidebar={() => setIsSidebarCollapsed((prev) => !prev)}
-          isSidebarCollapsed={isSidebarCollapsed}
           theme={theme}
           onToggleTheme={toggleTheme}
         />
 
         <div className="flex-1 w-full max-w-[1440px] mx-auto flex">
-          {!isSidebarCollapsed && (
-            <div className="hidden lg:block w-62 shrink-0 border-r border-[var(--t-border)] bg-[var(--t-bg)]">
-              <div className="sticky top-14 h-[calc(100vh-3.5rem)] overflow-y-auto">
-                <DocsSidebar groups={groups} />
-              </div>
+          <div className="hidden lg:block w-64 shrink-0 border-r border-[var(--t-border)] bg-[var(--t-bg)]">
+            <div className="sticky top-14 h-[calc(100vh-3.5rem)] overflow-y-auto">
+              <DocsSidebar groups={groups} />
             </div>
-          )}
+          </div>
 
           <div className="flex-1 min-w-0 flex flex-col justify-between">
             <div className="flex-1">{children}</div>

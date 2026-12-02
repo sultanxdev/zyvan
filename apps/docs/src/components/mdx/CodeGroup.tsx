@@ -36,7 +36,7 @@ function CopySnippetButton({ text }: { text: string }) {
       type="button"
       onClick={handleCopy}
       aria-label="Copy code to clipboard"
-      className="flex h-7 items-center gap-1 rounded-md border border-[#1B241F] bg-[#0B0D0C]/90 px-2 text-xs text-zinc-400 hover:text-zinc-100 hover:border-[#22C55E]/40 transition-all focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#22C55E] cursor-pointer"
+      className="flex h-7 items-center gap-1 rounded-md border border-[#1F1F1F] bg-[#121212] px-2 text-xs text-zinc-400 hover:text-zinc-100 hover:border-[#4ADE80]/40 transition-all focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#22C55E] cursor-pointer"
     >
       <AnimatePresence mode="wait" initial={false}>
         {copied ? (
@@ -81,8 +81,8 @@ export function CodeBlock({
   const displayLang = language.replace(/^language-/, '');
 
   return (
-    <div className="relative my-5 rounded-xl border border-[#161E1A] bg-[#080A09] font-mono text-[13px] overflow-hidden shadow-lg group">
-      <div className="flex items-center justify-between border-b border-[#141A17] bg-[#0B0D0C] px-4 py-2 text-xs text-zinc-400">
+    <div className="relative my-5 rounded-xl border border-[var(--t-code-border)] bg-[var(--t-code-bg)] font-mono text-[13px] overflow-hidden shadow-sm group">
+      <div className="flex items-center justify-between border-b border-[#1F1F1F] bg-[#121212] px-4 py-2 text-xs text-zinc-400">
         <div className="flex items-center gap-2 min-w-0">
           <Terminal className="w-3.5 h-3.5 text-[#22C55E]/80 shrink-0" />
           <span className="text-zinc-300 font-medium truncate">
@@ -117,9 +117,9 @@ export function CodeGroup({ tabs = [] }: CodeGroupProps) {
   const displayLang = (currentTab.language || 'bash').replace(/^language-/, '');
 
   return (
-    <div className="relative my-6 rounded-xl border border-[#161E1A] bg-[#080A09] font-mono text-[13px] overflow-hidden shadow-lg group">
+    <div className="relative my-6 rounded-xl border border-[var(--t-code-border)] bg-[var(--t-code-bg)] font-mono text-[13px] overflow-hidden shadow-sm group">
       {/* Tab Header Bar */}
-      <div className="flex items-center justify-between gap-2 border-b border-[#141A17] bg-[#0B0D0C] px-2.5 py-1.5 overflow-x-auto">
+      <div className="flex items-center justify-between gap-2 border-b border-[#1F1F1F] bg-[#121212] px-2.5 py-1.5 overflow-x-auto">
         <div className="flex items-center gap-1">
           {tabs.map((tab, idx) => {
             const isActive = idx === activeTab;
@@ -136,7 +136,7 @@ export function CodeGroup({ tabs = [] }: CodeGroupProps) {
                 {isActive && (
                   <motion.div
                     layoutId={`activeCodeTab-${tabGroupId}`}
-                    className="absolute inset-0 rounded-md bg-[#161E1A] border border-[#22C55E]/35"
+                    className="absolute inset-0 rounded-md bg-[#152419] border border-[#4ADE80]/30"
                     transition={{ type: 'spring', stiffness: 500, damping: 35 }}
                   />
                 )}

@@ -43,38 +43,9 @@ export function DocsSidebar({ groups, onItemClick }: DocsSidebarProps) {
   return (
     <aside
       aria-label="Documentation sidebar navigation"
-      className="h-full w-full flex flex-col font-sans text-[13px] select-none py-5 px-3"
+      className="h-full w-full flex flex-col font-sans text-[13px] select-none py-6 px-3.5"
     >
-      <nav className="flex-1 overflow-y-auto space-y-6 scrollbar-thin">
-        {/* Dev tools tree when active or expanded */}
-        {(activeSection === 'tools' || showAllSections) && (
-          <div className="space-y-1">
-            <div className="px-2.5 pb-1 text-xs font-semibold text-[var(--t-heading)]">
-              Interactive Tools
-            </div>
-            <div className="space-y-0.5">
-              {TOOL_ITEMS.map((tool) => {
-                const isActive = pathname === tool.href;
-                return (
-                  <Link
-                    key={tool.href}
-                    href={tool.href}
-                    onClick={onItemClick}
-                    className={clsx(
-                      'flex items-center justify-between rounded-lg px-2.5 py-1.5 transition-colors',
-                      isActive
-                        ? 'bg-[var(--t-active-bg)] text-[var(--t-green)] font-medium'
-                        : 'text-[var(--t-muted)] hover:text-[var(--t-text)] hover:bg-[var(--t-surface)]'
-                    )}
-                  >
-                    <span className="truncate">{tool.title}</span>
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
+      <nav className="flex-1 overflow-y-auto space-y-5 scrollbar-thin">
         {/* Scoped Section Navigation Groups */}
         {visibleGroups.map((group) => {
           const isCollapsed = Boolean(collapsedGroups[group.name]);
@@ -166,6 +137,60 @@ export function DocsSidebar({ groups, onItemClick }: DocsSidebarProps) {
             </div>
           );
         })}
+
+        {/* Developer Tools group in Documentation sidebar or Show All */}
+        {(activeSection === 'documentation' || showAllSections) && (
+          <div className="space-y-1">
+            <button
+              type="button"
+              onClick={() => toggleGroup('Developer Tools')}
+              aria-expanded={!collapsedGroups['Developer Tools']}
+              className="flex w-full items-center justify-between px-2.5 py-1 text-left text-xs font-semibold text-[var(--t-heading)] hover:text-[var(--t-green)] transition-colors cursor-pointer"
+            >
+              <span>Developer Tools</span>
+              <ChevronRight
+                className={clsx(
+                  'w-3.5 h-3.5 text-[var(--t-muted-dim)] transition-transform duration-150',
+                  !collapsedGroups['Developer Tools'] && 'rotate-90 text-[var(--t-muted)]'
+                )}
+                aria-hidden="true"
+              />
+            </button>
+
+            <AnimatePresence initial={false}>
+              {!collapsedGroups['Developer Tools'] && (
+                <motion.div
+                  initial={{ height: 0, opacity: 0 }}
+                  animate={{ height: 'auto', opacity: 1 }}
+                  exit={{ height: 0, opacity: 0 }}
+                  transition={{ duration: 0.16, ease: 'easeOut' }}
+                  className="overflow-hidden"
+                >
+                  <div className="space-y-0.5 pt-0.5">
+                    {TOOL_ITEMS.map((tool) => {
+                      const isActive = pathname === tool.href;
+                      return (
+                        <Link
+                          key={tool.href}
+                          href={tool.href}
+                          onClick={onItemClick}
+                          className={clsx(
+                            'flex items-center justify-between rounded-lg px-2.5 py-1.5 transition-colors',
+                            isActive
+                              ? 'bg-[var(--t-active-bg)] text-[var(--t-green)] font-medium'
+                              : 'text-[var(--t-muted)] hover:text-[var(--t-text)] hover:bg-[var(--t-surface)]'
+                          )}
+                        >
+                          <span className="truncate">{tool.title}</span>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
+        )}
 
         {/* Quiet toggle at bottom to show all sections vs scoped section */}
         <div className="pt-2 border-t border-[var(--t-border)]">

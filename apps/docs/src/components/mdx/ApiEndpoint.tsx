@@ -67,7 +67,7 @@ export function ApiEndpoint({
   };
 
   return (
-    <div className="my-6 rounded-xl border border-[#1B241F] bg-[#0B0D0C] p-4 shadow-md">
+    <div className="my-6 rounded-xl border border-[var(--t-border)] bg-[var(--t-surface)] p-4 shadow-sm">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-3 min-w-0">
           <span
@@ -80,9 +80,9 @@ export function ApiEndpoint({
           >
             {normMethod}
           </span>
-          <div className="flex items-center gap-0.5 font-mono text-sm text-zinc-100 font-semibold overflow-x-auto">
-            <span className="text-zinc-500 select-all">{baseUrl.replace(/\/$/, '')}</span>
-            <span className="text-[#22C55E] select-all">{path}</span>
+          <div className="flex items-center gap-0.5 font-mono text-sm text-[var(--t-heading)] font-semibold overflow-x-auto">
+            <span className="text-[var(--t-muted)] select-all">{baseUrl.replace(/\/$/, '')}</span>
+            <span className="text-[var(--t-green)] select-all">{path}</span>
           </div>
         </div>
 
@@ -90,7 +90,7 @@ export function ApiEndpoint({
           type="button"
           onClick={copyUrl}
           aria-label="Copy endpoint URL"
-          className="flex items-center gap-1.5 rounded-md border border-[#1B241F] bg-[#070908] px-2.5 py-1 text-xs text-zinc-400 hover:text-zinc-100 hover:border-[#22C55E]/40 transition-colors cursor-pointer shrink-0"
+          className="flex items-center gap-1.5 rounded-md border border-[var(--t-border)] bg-[var(--t-bg)] px-2.5 py-1 text-xs text-[var(--t-muted)] hover:text-[var(--t-text)] hover:border-[var(--t-active-border)] transition-colors cursor-pointer shrink-0"
         >
           <AnimatePresence mode="wait" initial={false}>
             {copied ? (

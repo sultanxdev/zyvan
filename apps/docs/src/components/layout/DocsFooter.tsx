@@ -4,7 +4,7 @@ import { DOCS_BASE_PATH, DOCS_LINKS } from '@/lib/constants';
 
 export function DocsFooter() {
   return (
-    <footer className="w-full border-t border-[var(--t-border)] bg-[var(--t-bg)] py-8 px-4 sm:px-8 mt-16 font-sans text-xs text-[var(--t-muted)]">
+    <footer className="w-full border-t border-[var(--t-border)] bg-[var(--t-bg)] py-8 px-5 sm:px-8 lg:px-10 mt-12 font-sans text-xs text-[var(--t-muted)]">
       <div className="max-w-[1440px] mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="flex items-center gap-2">
           <span className="font-semibold text-[var(--t-heading)]">Zyvan</span>

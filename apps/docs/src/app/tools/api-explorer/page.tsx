@@ -114,7 +114,7 @@ export default function ApiExplorerPage() {
             >
               <ArrowLeft className="w-3.5 h-3.5" /> Back to Docs Home
             </Link>
-            <h1 className="text-2xl sm:text-3xl font-bold text-[var(--t-heading)] flex items-center gap-2.5">
+            <h1 className="font-heading text-2xl sm:text-3xl font-medium text-[var(--t-heading)] flex items-center gap-2.5">
               <FileCode className="w-6 h-6 text-[var(--t-green)]" />
               <span>OpenAPI 3.1 &amp; Interactive API Explorer</span>
             </h1>
@@ -220,7 +220,7 @@ export default function ApiExplorerPage() {
         <section className="space-y-3">
           <div className="flex items-center gap-2">
             <Terminal className="w-4 h-4 text-[#22C55E]" />
-            <h2 className="text-base font-bold tracking-tight text-white">
+            <h2 className="font-heading text-base font-medium tracking-tight text-[var(--t-heading)]">
               Live Request Runner
             </h2>
           </div>

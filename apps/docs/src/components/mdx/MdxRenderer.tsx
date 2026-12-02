@@ -24,10 +24,10 @@ function createHeading(level: 1 | 2 | 3 | 4) {
     const id = props.id || slugify(text);
 
     const baseClasses = {
-      1: 'text-2xl sm:text-3xl font-extrabold tracking-tight text-white mb-4 mt-8 first:mt-0 font-sans',
-      2: 'text-xl sm:text-2xl font-bold tracking-tight text-white mb-3 mt-10 border-b border-[#1B241F] pb-2.5 font-sans group flex items-center gap-2',
-      3: 'text-base sm:text-lg font-semibold text-zinc-100 mb-2 mt-8 font-sans group flex items-center gap-2',
-      4: 'text-sm sm:text-base font-semibold text-zinc-200 mb-2 mt-6 font-sans',
+      1: 'text-2xl sm:text-3xl font-medium tracking-tight text-[var(--t-heading)] mb-4 mt-8 first:mt-0 font-heading',
+      2: 'text-xl sm:text-2xl font-medium tracking-tight text-[var(--t-heading)] mb-3 mt-10 border-b border-[var(--t-border)] pb-2.5 font-heading group flex items-center gap-2',
+      3: 'text-base sm:text-lg font-medium text-[var(--t-heading)] mb-2 mt-8 font-heading group flex items-center gap-2',
+      4: 'text-sm sm:text-base font-medium text-[var(--t-heading)] mb-2 mt-6 font-heading',
     };
 
     const Tag = `h${level}` as 'h1' | 'h2' | 'h3' | 'h4';
@@ -69,13 +69,13 @@ const htmlComponents = {
   h3: createHeading(3),
   h4: createHeading(4),
   p: (props: React.HTMLAttributes<HTMLParagraphElement>) => (
-    <p className="text-[15px] leading-7 text-zinc-300 my-4 font-sans" {...props} />
+    <p className="text-[15px] leading-7 text-[var(--t-text)]/90 my-4 font-sans" {...props} />
   ),
   strong: (props: React.HTMLAttributes<HTMLElement>) => (
-    <strong className="font-semibold text-white" {...props} />
+    <strong className="font-semibold text-[var(--t-heading)]" {...props} />
   ),
   em: (props: React.HTMLAttributes<HTMLElement>) => (
-    <em className="italic text-zinc-300" {...props} />
+    <em className="italic text-[var(--t-text)]/90" {...props} />
   ),
   a: ({ href, children, ...props }: React.AnchorHTMLAttributes<HTMLAnchorElement>) => {
     const isInternal = href && (href.startsWith('/') || href.startsWith('#'));
@@ -103,39 +103,39 @@ const htmlComponents = {
     );
   },
   ul: (props: React.HTMLAttributes<HTMLUListElement>) => (
-    <ul className="list-disc list-outside space-y-2 my-4 text-[15px] text-zinc-300 pl-5 font-sans" {...props} />
+    <ul className="list-disc list-outside space-y-2 my-4 text-[15px] text-[var(--t-text)]/90 pl-5 font-sans" {...props} />
   ),
   ol: (props: React.HTMLAttributes<HTMLOListElement>) => (
-    <ol className="list-decimal list-outside space-y-2 my-4 text-[15px] text-zinc-300 pl-5 font-sans" {...props} />
+    <ol className="list-decimal list-outside space-y-2 my-4 text-[15px] text-[var(--t-text)]/90 pl-5 font-sans" {...props} />
   ),
   li: (props: React.HTMLAttributes<HTMLLIElement>) => (
-    <li className="leading-7 marker:text-[#22C55E]" {...props} />
+    <li className="leading-7 marker:text-[var(--t-green)]" {...props} />
   ),
   blockquote: (props: React.HTMLAttributes<HTMLQuoteElement>) => (
     <blockquote
-      className="border-l-2 border-[#22C55E]/40 bg-[#0B0D0C] pl-4 py-2.5 my-5 text-sm text-zinc-300 rounded-r-lg font-sans"
+      className="border-l-2 border-[var(--t-green)]/45 bg-[var(--t-surface)] pl-4 py-2.5 my-5 text-sm text-[var(--t-text)]/90 rounded-r-lg font-sans"
       {...props}
     />
   ),
-  hr: () => <hr className="my-8 border-[#1B241F]" />,
+  hr: () => <hr className="my-8 border-[var(--t-border)]" />,
   table: (props: React.HTMLAttributes<HTMLTableElement>) => (
-    <div className="my-6 w-full overflow-x-auto rounded-xl border border-[#1B241F] bg-[#080A09]">
+    <div className="my-6 w-full overflow-x-auto rounded-xl border border-[var(--t-border)] bg-[var(--t-surface)]">
       <table className="w-full text-left text-xs sm:text-[13px] font-sans" {...props} />
     </div>
   ),
   thead: (props: React.HTMLAttributes<HTMLTableSectionElement>) => (
-    <thead className="border-b border-[#1B241F] bg-[#0B0D0C] text-zinc-200 font-semibold" {...props} />
+    <thead className="border-b border-[var(--t-border)] bg-[var(--t-elevated)] text-[var(--t-heading)] font-semibold" {...props} />
   ),
   th: (props: React.ThHTMLAttributes<HTMLTableCellElement>) => (
-    <th className="px-4 py-3 text-left font-semibold text-zinc-200" {...props} />
+    <th className="px-4 py-3 text-left font-semibold text-[var(--t-heading)]" {...props} />
   ),
   td: (props: React.TdHTMLAttributes<HTMLTableCellElement>) => (
-    <td className="border-t border-[#141A17] px-4 py-3 text-zinc-300 leading-relaxed" {...props} />
+    <td className="border-t border-[var(--t-border)] px-4 py-3 text-[var(--t-text)]/90 leading-relaxed" {...props} />
   ),
   code: ({ children, className, ...props }: React.HTMLAttributes<HTMLElement>) => {
     return (
       <code
-        className="rounded bg-[#111513] border border-[#1B241F] px-1.5 py-0.5 text-[13px] text-[#22C55E] font-mono"
+        className="rounded bg-[var(--t-elevated)] border border-[var(--t-border)] px-1.5 py-0.5 text-[13px] text-[var(--t-green)] font-mono"
         {...props}
       >
         {children}
@@ -168,7 +168,7 @@ const htmlComponents = {
     }
 
     return (
-      <div className="my-5 rounded-xl border border-[#141A17] bg-[#080A09] p-4 overflow-x-auto text-[13px] font-mono text-zinc-300">
+      <div className="my-5 rounded-xl border border-[var(--t-border)] bg-[var(--t-code-bg)] p-4 overflow-x-auto text-[13px] font-mono text-zinc-300">
         <pre>{children}</pre>
       </div>
     );
@@ -182,7 +182,7 @@ export const combinedMdxComponents = {
 
 export function MdxRenderer({ source }: { source: string }) {
   return (
-    <div className="mdx-body max-w-none text-zinc-300 font-sans">
+    <div className="mdx-body max-w-none text-[var(--t-text)]/90 font-sans">
       <MDXRemote
         source={source}
         components={combinedMdxComponents}

@@ -66,7 +66,7 @@ export default function SignatureDebuggerPage() {
             <Link href="/" className="inline-flex items-center gap-1.5 text-xs text-[var(--t-muted)] hover:text-[var(--t-green)] transition-colors">
               <ArrowLeft className="w-3.5 h-3.5" /> Back to Docs Home
             </Link>
-            <h1 className="text-2xl sm:text-3xl font-bold text-[var(--t-heading)] flex items-center gap-2.5">
+            <h1 className="font-heading text-2xl sm:text-3xl font-medium text-[var(--t-heading)] flex items-center gap-2.5">
               <ShieldCheck className="w-6 h-6 text-[var(--t-green)]" />
               HMAC Signature Debugger
             </h1>

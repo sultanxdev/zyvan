@@ -13,15 +13,16 @@
   --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --font-sans: var(--font-inter), 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-inter: var(--font-inter), 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-heading: var(--font-geist), 'Geist', var(--font-inter), 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
 :root,
 html.dark {
   color-scheme: dark;
-  --t-bg: #0E1012;
-  --t-surface: #14171A;
-  --t-elevated: #1A1E23;
-  --t-border: #23282E;
+  --t-bg: #0A0A0A;
+  --t-surface: #121212;
+  --t-elevated: #171717;
+  --t-border: #1F1F1F;
   --t-border-subtle: rgba(255, 255, 255, 0.06);
 
   --t-green: #4ADE80;
@@ -30,13 +31,13 @@ html.dark {
   --t-active-bg: #152419;
   --t-active-border: rgba(74, 222, 128, 0.28);
 
-  --t-text: #F3F4F6;
+  --t-text: #E5E5E5;
   --t-heading: #FFFFFF;
-  --t-muted: #9CA3AF;
-  --t-muted-dim: #6B7280;
+  --t-muted: #A1A1AA;
+  --t-muted-dim: #71717A;
 
-  --t-code-bg: #111417;
-  --t-code-border: #23282E;
+  --t-code-bg: #0F0F0F;
+  --t-code-border: #1F1F1F;
 }
 
 html.light {
@@ -71,23 +72,26 @@ html {
   scroll-behavior: smooth;
 }
 
-body {
-  background-color: var(--t-bg);
-  color: var(--t-text);
-  font-family: var(--font-inter), 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-  min-height: 100vh;
-}
+@layer base {
+  body {
+    background-color: var(--t-bg);
+    color: var(--t-text);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    min-height: 100vh;
+  }
 
-h1, h2, h3, h4, h5, h6 {
-  font-family: var(--font-inter), 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  color: var(--t-heading);
-  scroll-margin-top: 5.5rem;
-}
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-heading);
+    font-weight: 500;
+    color: var(--t-heading);
+    scroll-margin-top: 5.5rem;
+  }
 
-h1, h2, h3 {
-  letter-spacing: -0.025em;
+  h1, h2, h3 {
+    letter-spacing: -0.025em;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

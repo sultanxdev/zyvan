@@ -280,21 +280,21 @@ export function LandingInteractive() {
   };
 
   return (
-    <div className="space-y-10 font-sans">
+    <div className="space-y-6 font-sans">
       {/* Quick Install Bar */}
-      <div className="rounded-xl border border-[#1B241F] bg-[#080A09] p-4 sm:p-5 shadow-2xl">
+      <div className="rounded-xl border border-[var(--t-border)] bg-[var(--t-surface)] p-4 sm:p-5 shadow-sm">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
-            <span className="text-xs uppercase font-bold text-zinc-300 tracking-wider flex items-center gap-2 font-mono">
-              <Terminal className="w-3.5 h-3.5 text-[#22C55E]" />
+            <span className="text-xs uppercase font-bold text-[var(--t-heading)] tracking-wider flex items-center gap-2 font-mono">
+              <Terminal className="w-3.5 h-3.5 text-[var(--t-green)]" />
               Install @zyvan/sdk
             </span>
-            <span className="font-mono rounded-full bg-[#22C55E]/10 border border-[#22C55E]/25 px-2 py-0.5 text-[10px] text-[#22C55E] font-medium">
+            <span className="font-mono rounded-full bg-[#22C55E]/10 border border-[#22C55E]/25 px-2 py-0.5 text-[10px] text-[var(--t-green)] font-medium">
               Zero External Deps
             </span>
           </div>
 
-          <div className="flex items-center bg-[#0B0D0C] p-1 rounded-lg border border-[#1B241F]">
+          <div className="flex items-center bg-[var(--t-bg)] p-1 rounded-lg border border-[var(--t-border)]">
             {(['pnpm', 'npm', 'yarn', 'bun'] as PackageManager[]).map((pm) => {
               const selected = selectedPm === pm;
               return (
@@ -303,7 +303,7 @@ export function LandingInteractive() {
                   type="button"
                   onClick={() => setSelectedPm(pm)}
                   className={`relative px-2.5 py-1 text-xs rounded-md font-mono font-medium transition-colors cursor-pointer ${
-                    selected ? 'text-black font-semibold' : 'text-zinc-400 hover:text-zinc-200'
+                    selected ? 'text-black font-semibold' : 'text-[var(--t-muted)] hover:text-[var(--t-text)]'
                   }`}
                 >
                   {selected && (
@@ -320,15 +320,15 @@ export function LandingInteractive() {
           </div>
         </div>
 
-        <div className="mt-3 flex items-center justify-between gap-3 bg-[#0B0D0C] rounded-lg border border-[#1B241F] px-4 py-2.5">
-          <div className="flex items-center gap-3 overflow-x-auto text-xs font-mono text-zinc-100">
-            <span className="text-[#22C55E] font-bold select-none">$</span>
+        <div className="mt-3 flex items-center justify-between gap-3 bg-[var(--t-bg)] rounded-lg border border-[var(--t-border)] px-4 py-2.5">
+          <div className="flex items-center gap-3 overflow-x-auto text-xs font-mono text-[var(--t-heading)]">
+            <span className="text-[var(--t-green)] font-bold select-none">$</span>
             <code>{installCommands[selectedPm]}</code>
           </div>
           <button
             type="button"
             onClick={copyInstall}
-            className="flex items-center gap-1.5 shrink-0 text-xs text-zinc-300 hover:text-white bg-[#111513] hover:bg-[#1B241F] border border-[#1B241F] rounded-md px-2.5 py-1 transition-colors cursor-pointer"
+            className="flex items-center gap-1.5 shrink-0 text-xs text-[var(--t-text)] hover:text-[var(--t-heading)] bg-[var(--t-elevated)] hover:bg-[var(--t-border)] border border-[var(--t-border)] rounded-md px-2.5 py-1 transition-colors cursor-pointer"
             aria-label="Copy install command"
           >
             {copiedInstall ? (
@@ -347,8 +347,8 @@ export function LandingInteractive() {
       </div>
 
       {/* Interactive Code Playground Showcase */}
-      <div className="rounded-xl border border-[#1B241F] bg-[#080A09] overflow-hidden shadow-2xl">
-        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1B241F] bg-[#0B0D0C]/90 px-3 py-2">
+      <div className="rounded-xl border border-[#1F1F1F] bg-[#0F0F0F] overflow-hidden shadow-sm">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1F1F1F] bg-[#121212] px-3 py-2">
           <div className="flex items-center gap-1 overflow-x-auto py-0.5">
             {CODE_SNIPPETS.map((snippet) => {
               const isActive = snippet.id === activeSnippetId;
@@ -358,14 +358,14 @@ export function LandingInteractive() {
                   type="button"
                   onClick={() => setActiveSnippetId(snippet.id)}
                   className={`relative flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
-                    isActive ? 'text-[#22C55E]' : 'text-zinc-400 hover:text-zinc-100'
+                    isActive ? 'text-[#4ADE80]' : 'text-zinc-400 hover:text-zinc-100'
                   }`}
                 >
                   {isActive && (
                     <motion.span
                       layoutId={`codeShowcasePill-${codeLayoutId}`}
                       transition={{ type: 'spring', stiffness: 460, damping: 35 }}
-                      className="absolute inset-0 rounded-lg bg-[#121815] border border-[#22C55E]/35"
+                      className="absolute inset-0 rounded-lg bg-[#152419] border border-[#4ADE80]/30"
                     />
                   )}
                   <span className="relative z-10 flex items-center gap-1.5">
@@ -384,7 +384,7 @@ export function LandingInteractive() {
             <button
               type="button"
               onClick={copySnippet}
-              className="flex items-center gap-1.5 text-xs text-zinc-300 hover:text-white bg-[#111513] hover:bg-[#1B241F] border border-[#1B241F] rounded-lg px-2.5 py-1 transition-colors cursor-pointer"
+              className="flex items-center gap-1.5 text-xs text-zinc-300 hover:text-white bg-[#171717] hover:bg-[#1F1F1F] border border-[#1F1F1F] rounded-lg px-2.5 py-1 transition-colors cursor-pointer"
               aria-label="Copy code snippet"
             >
               {copiedCode ? (
@@ -402,9 +402,9 @@ export function LandingInteractive() {
           </div>
         </div>
 
-        <div className="bg-[#0B0D0C] border-b border-[#141A17] px-4 py-2 text-xs text-zinc-400 flex items-center justify-between">
+        <div className="bg-[#121212] border-b border-[#1F1F1F] px-4 py-2 text-xs text-zinc-400 flex items-center justify-between">
           <span>{activeSnippet.description}</span>
-          <span className="font-mono text-[11px] text-[#22C55E] hidden md:inline">
+          <span className="font-mono text-[11px] text-[#4ADE80] hidden md:inline">
             ● Production Verified API
           </span>
         </div>
@@ -416,7 +416,7 @@ export function LandingInteractive() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -4 }}
             transition={{ duration: 0.16 }}
-            className="p-4 sm:p-5 overflow-x-auto font-mono text-[13px] leading-relaxed text-zinc-200 bg-[#080A09]"
+            className="p-4 sm:p-5 overflow-x-auto font-mono text-[13px] leading-relaxed text-zinc-200 bg-[#0F0F0F]"
           >
             <pre className="selection:bg-[#22C55E]/25">
               <code>{renderHighlightedCode(activeSnippet.code, activeSnippet.language)}</code>
@@ -426,21 +426,21 @@ export function LandingInteractive() {
       </div>
 
       {/* Interactive 4-Stage Execution Pipeline + Live Simulation Trace */}
-      <div className="rounded-xl border border-[#1B241F] bg-[#080A09] p-5 sm:p-6 shadow-2xl space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#1B241F] pb-4">
+      <div className="rounded-xl border border-[var(--t-border)] bg-[var(--t-surface)] p-5 sm:p-6 shadow-sm space-y-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--t-border)] pb-4">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <Activity className="w-4 h-4 text-[#22C55E]" />
-              <h3 className="text-base font-bold text-white tracking-tight">
+              <Activity className="w-4 h-4 text-[var(--t-green)]" />
+              <h3 className="font-heading text-base font-medium text-[var(--t-heading)] tracking-tight">
                 Event Execution Pipeline
               </h3>
             </div>
-            <p className="text-xs text-zinc-400">
+            <p className="text-xs text-[var(--t-muted)]">
               Click any stage or simulate failure modes to inspect how Zyvan delivers webhooks cleanly.
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-1 rounded-lg border border-[#1B241F] bg-[#0B0D0C] p-1">
+          <div className="flex flex-wrap items-center gap-1 rounded-lg border border-[var(--t-border)] bg-[var(--t-bg)] p-1">
             {(Object.keys(TRACE_SCENARIOS) as TraceScenario[]).map((key) => {
               const selected = scenario === key;
               return (
@@ -449,18 +449,18 @@ export function LandingInteractive() {
                   type="button"
                   onClick={() => setScenario(key)}
                   className={`relative rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
-                    selected ? 'text-white font-semibold' : 'text-zinc-400 hover:text-zinc-200'
+                    selected ? 'text-[var(--t-heading)] font-semibold' : 'text-[var(--t-muted)] hover:text-[var(--t-text)]'
                   }`}
                 >
                   {selected && (
                     <motion.span
                       layoutId={`tracePill-${traceLayoutId}`}
                       transition={{ type: 'spring', stiffness: 460, damping: 35 }}
-                      className="absolute inset-0 rounded-md bg-[#161E1A] border border-[#22C55E]/35"
+                      className="absolute inset-0 rounded-md bg-[var(--t-active-bg)] border border-[var(--t-active-border)]"
                     />
                   )}
                   <span className="relative z-10 flex items-center gap-1">
-                    <Play className="w-2.5 h-2.5 text-[#22C55E]" />
+                    <Play className="w-2.5 h-2.5 text-[var(--t-green)]" />
                     {TRACE_SCENARIOS[key].label}
                   </span>
                 </button>
@@ -482,26 +482,26 @@ export function LandingInteractive() {
                 onClick={() => setActiveStep(s.step)}
                 className={`text-left cursor-pointer rounded-xl border p-4 transition-colors ${
                   isSelected
-                    ? 'border-[#22C55E] bg-[#111513] shadow-[0_0_20px_rgba(34,197,94,0.12)]'
-                    : 'border-[#1B241F] bg-[#0B0D0C] hover:border-[#22C55E]/40 hover:bg-[#0E1210]'
+                    ? 'border-[var(--t-green)] bg-[var(--t-elevated)] shadow-[0_0_20px_rgba(34,197,94,0.1)]'
+                    : 'border-[var(--t-border)] bg-[var(--t-bg)] hover:border-[var(--t-active-border)] hover:bg-[var(--t-elevated)]'
                 }`}
               >
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-2">
-                    <span className="font-mono flex h-5 w-5 items-center justify-center rounded-full bg-[#1B241F] text-[10px] font-bold text-zinc-200">
+                    <span className="font-mono flex h-5 w-5 items-center justify-center rounded-full bg-[var(--t-surface)] border border-[var(--t-border)] text-[10px] font-bold text-[var(--t-text)]">
                       {s.step}
                     </span>
-                    <span className="font-mono text-[10px] font-semibold text-[#22C55E] uppercase tracking-wider">
+                    <span className="font-mono text-[10px] font-semibold text-[var(--t-green)] uppercase tracking-wider">
                       {s.badge}
                     </span>
                   </div>
                   {s.icon}
                 </div>
-                <h4 className="text-xs font-bold text-white mb-1.5">{s.title}</h4>
-                <p className="text-xs text-zinc-400 leading-relaxed mb-3">{s.detail}</p>
-                <div className="flex items-center justify-between pt-2 border-t border-[#1B241F] text-[11px] font-mono">
-                  <span className="text-zinc-500">Guarantee:</span>
-                  <span className="text-[#22C55E] font-semibold">{s.metric}</span>
+                <h4 className="font-heading text-xs font-medium text-[var(--t-heading)] mb-1.5">{s.title}</h4>
+                <p className="text-xs text-[var(--t-muted)] leading-relaxed mb-3">{s.detail}</p>
+                <div className="flex items-center justify-between pt-2 border-t border-[var(--t-border)] text-[11px] font-mono">
+                  <span className="text-[var(--t-muted-dim)]">Guarantee:</span>
+                  <span className="text-[var(--t-green)] font-semibold">{s.metric}</span>
                 </div>
               </motion.button>
             );
@@ -509,8 +509,8 @@ export function LandingInteractive() {
         </div>
 
         {/* Simulated Execution Trace Log */}
-        <div className="rounded-lg border border-[#141A17] bg-[#050606] p-4 font-mono text-xs">
-          <div className="flex items-center justify-between pb-2.5 mb-2.5 border-b border-[#141A17]">
+        <div className="rounded-lg border border-[#1F1F1F] bg-[#0F0F0F] p-4 font-mono text-xs">
+          <div className="flex items-center justify-between pb-2.5 mb-2.5 border-b border-[#1F1F1F]">
             <span className="text-[11px] uppercase tracking-wider text-zinc-400 font-semibold">
               Live Execution Trace Preview
             </span>
@@ -536,7 +536,7 @@ export function LandingInteractive() {
                   transition={{ duration: 0.2, delay: idx * 0.05 }}
                   onClick={() => setActiveStep(entry.stage)}
                   className={`flex items-start gap-3 rounded px-2 py-1 cursor-pointer transition-colors ${
-                    activeStep === entry.stage ? 'bg-[#111513]' : 'hover:bg-[#0B0D0C]'
+                    activeStep === entry.stage ? 'bg-[#171717]' : 'hover:bg-[#121212]'
                   }`}
                 >
                   <span className="text-zinc-500 shrink-0">{entry.ts}</span>

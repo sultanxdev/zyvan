@@ -41,13 +41,13 @@ pnpm add @zyvan/sdk
 
 export default function DocsLandingPage() {
   return (
-    <div className="flex w-full justify-between gap-6 font-sans">
+    <div className="flex w-full justify-center gap-6 xl:gap-10 font-sans">
       {/* Main Center Reading Column */}
-      <div className="min-w-0 max-w-3xl flex-1 px-4 sm:px-10 py-10 space-y-12">
+      <div className="min-w-0 w-full max-w-[780px] mx-auto flex-1 px-5 sm:px-8 lg:px-10 py-8 sm:py-10 space-y-10">
         {/* Trigger.dev-style Title Row + [Copy Markdown] [Open v] */}
         <header className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-4">
-            <h1 className="text-3xl sm:text-4xl font-bold tracking-tight text-[var(--t-heading)]">
+            <h1 className="font-heading text-3xl sm:text-4xl font-medium tracking-tight text-[var(--t-heading)]">
               Zyvan docs
             </h1>
             <PageActionsBar
@@ -72,7 +72,7 @@ export default function DocsLandingPage() {
             <div className="mb-3 text-[var(--t-green)]">
               <Rocket className="w-5 h-5" />
             </div>
-            <h2 className="text-[15px] font-semibold text-[var(--t-heading)] group-hover:text-[var(--t-green)] transition-colors mb-1.5">
+            <h2 className="font-heading text-[15px] font-medium text-[var(--t-heading)] group-hover:text-[var(--t-green)] transition-colors mb-1.5">
               Quick start
             </h2>
             <p className="text-[13px] text-[var(--t-muted)] leading-relaxed">
@@ -87,7 +87,7 @@ export default function DocsLandingPage() {
             <div className="mb-3 text-[var(--t-green)]">
               <Terminal className="w-5 h-5" />
             </div>
-            <h2 className="text-[15px] font-semibold text-[var(--t-heading)] group-hover:text-[var(--t-green)] transition-colors mb-1.5">
+            <h2 className="font-heading text-[15px] font-medium text-[var(--t-heading)] group-hover:text-[var(--t-green)] transition-colors mb-1.5">
               TypeScript SDK &amp; CLI
             </h2>
             <p className="text-[13px] text-[var(--t-muted)] leading-relaxed">
@@ -102,7 +102,7 @@ export default function DocsLandingPage() {
             <div className="mb-3 text-[var(--t-green)]">
               <Sparkles className="w-5 h-5" />
             </div>
-            <h2 className="text-[15px] font-semibold text-[var(--t-heading)] group-hover:text-[var(--t-green)] transition-colors mb-1.5">
+            <h2 className="font-heading text-[15px] font-medium text-[var(--t-heading)] group-hover:text-[var(--t-green)] transition-colors mb-1.5">
               AI coding assistants
             </h2>
             <p className="text-[13px] text-[var(--t-muted)] leading-relaxed">
@@ -117,7 +117,7 @@ export default function DocsLandingPage() {
             <div className="mb-3 text-[var(--t-green)]">
               <BookOpen className="w-5 h-5" />
             </div>
-            <h2 className="text-[15px] font-semibold text-[var(--t-heading)] group-hover:text-[var(--t-green)] transition-colors mb-1.5">
+            <h2 className="font-heading text-[15px] font-medium text-[var(--t-heading)] group-hover:text-[var(--t-green)] transition-colors mb-1.5">
               Guides &amp; examples
             </h2>
             <p className="text-[13px] text-[var(--t-muted)] leading-relaxed">
@@ -127,12 +127,12 @@ export default function DocsLandingPage() {
         </section>
 
         {/* Set up with AI */}
-        <section id="set-up-with-ai" className="space-y-4 pt-2 border-t border-[var(--t-border)]">
-          <h2 className="text-xl font-bold text-[var(--t-heading)]">
+        <section id="set-up-with-ai" className="space-y-4 pt-8 border-t border-[var(--t-border)]">
+          <h2 className="font-heading text-xl font-medium text-[var(--t-heading)]">
             Set up with AI
           </h2>
           <p className="text-sm text-[var(--t-muted)] leading-relaxed">
-            Use our machine-readable <code className="font-mono text-xs text-[var(--t-green)]">/docs/llms.txt</code> index, full Markdown corpus, or click <strong>Ask AI</strong> in the top bar to generate grounded integration prompts for your editor.
+            Use our machine-readable <code className="font-mono text-xs text-[var(--t-green)]">/docs/llms.txt</code> index, full Markdown corpus, or press <code className="font-mono text-xs text-[var(--t-text)]">Ctrl+I</code> to generate grounded integration prompts for your editor.
           </p>
           <div className="flex flex-wrap items-center gap-2.5 text-xs">
             <a
@@ -162,8 +162,8 @@ export default function DocsLandingPage() {
         </section>
 
         {/* Connect Main Account */}
-        <section id="connect-account" className="space-y-4 pt-2 border-t border-[var(--t-border)]">
-          <h2 className="text-xl font-bold text-[var(--t-heading)]">
+        <section id="connect-account" className="space-y-4 pt-8 border-t border-[var(--t-border)]">
+          <h2 className="font-heading text-xl font-medium text-[var(--t-heading)]">
             Connect main account
           </h2>
           <p className="text-sm text-[var(--t-muted)] leading-relaxed">
@@ -173,8 +173,8 @@ export default function DocsLandingPage() {
         </section>
 
         {/* Interactive Quickstart & Pipeline */}
-        <section id="how-zyvan-works" className="space-y-4 pt-2 border-t border-[var(--t-border)]">
-          <h2 className="text-xl font-bold text-[var(--t-heading)]">
+        <section id="how-zyvan-works" className="space-y-4 pt-8 border-t border-[var(--t-border)]">
+          <h2 className="font-heading text-xl font-medium text-[var(--t-heading)]">
             Quickstart &amp; execution pipeline
           </h2>
           <p className="text-sm text-[var(--t-muted)] leading-relaxed">
@@ -184,8 +184,8 @@ export default function DocsLandingPage() {
         </section>
 
         {/* API & Developer Tools */}
-        <section id="developer-tools" className="space-y-4 pt-2 border-t border-[var(--t-border)]">
-          <h2 className="text-xl font-bold text-[var(--t-heading)]">
+        <section id="developer-tools" className="space-y-4 pt-8 border-t border-[var(--t-border)]">
+          <h2 className="font-heading text-xl font-medium text-[var(--t-heading)]">
             API &amp; developer tools
           </h2>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">

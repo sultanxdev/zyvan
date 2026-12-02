@@ -27,16 +27,16 @@ export function Card({ title, href, badge, icon, children }: CardProps) {
     typeof icon === 'string' ? ICON_MAP[icon.toLowerCase()] || <BookOpen className="w-4 h-4" /> : icon;
 
   const content = (
-    <div className="h-full rounded-xl border border-[#1B241F] bg-[#0B0D0C] p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#22C55E]/45 hover:bg-[#111513] hover:shadow-[0_12px_30px_-14px_rgba(34,197,94,0.22)] group flex flex-col justify-between">
+    <div className="h-full rounded-xl border border-[var(--t-border)] bg-[var(--t-surface)] p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[var(--t-active-border)] hover:bg-[var(--t-elevated)] group flex flex-col justify-between">
       <div>
         <div className="flex items-center justify-between gap-2 mb-3">
           <div className="flex items-center gap-2.5 min-w-0">
             {renderedIcon && (
-              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#22C55E]/10 border border-[#22C55E]/20 text-[#22C55E]">
+              <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md bg-[#22C55E]/10 border border-[#22C55E]/20 text-[var(--t-green)]">
                 {renderedIcon}
               </div>
             )}
-            <h3 className="font-sans font-semibold text-sm text-zinc-100 group-hover:text-[#22C55E] transition-colors truncate">
+            <h3 className="font-heading font-medium text-sm text-[var(--t-heading)] group-hover:text-[var(--t-green)] transition-colors truncate">
               {title}
             </h3>
           </div>
@@ -51,7 +51,7 @@ export function Card({ title, href, badge, icon, children }: CardProps) {
             )}
           </div>
         </div>
-        <div className="text-xs sm:text-[13px] text-zinc-400 leading-relaxed font-sans">
+        <div className="text-xs sm:text-[13px] text-[var(--t-muted)] leading-relaxed font-sans">
           {children}
         </div>
       </div>

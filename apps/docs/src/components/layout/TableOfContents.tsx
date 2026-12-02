@@ -84,9 +84,9 @@ export function TableOfContents({ toc, slug }: TableOfContentsProps) {
   return (
     <aside
       aria-label="Table of contents"
-      className="hidden xl:block w-56 shrink-0 py-8 pl-4 font-sans text-[13px] select-none"
+      className="hidden xl:block w-56 shrink-0 py-10 pr-6 pl-2 font-sans text-[13px] select-none"
     >
-      <div className="sticky top-24 space-y-6">
+      <div className="sticky top-20 space-y-6">
         <div>
           <div className="flex items-center gap-2 text-[var(--t-heading)] font-medium mb-3">
             <AlignLeft className="w-3.5 h-3.5 text-[var(--t-muted)]" aria-hidden="true" />

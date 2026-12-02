@@ -72,7 +72,7 @@ export function Callout({ type = 'info', title, children }: CalloutProps) {
           {title || style.badge}
         </span>
       </div>
-      <div className="text-zinc-300 leading-relaxed pl-6 space-y-2 text-sm">
+      <div className="text-[var(--t-text)] leading-relaxed pl-6 space-y-2 text-sm">
         {children}
       </div>
     </div>

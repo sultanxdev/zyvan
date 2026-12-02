@@ -31,14 +31,14 @@ export function ParamField({
   children: React.ReactNode;
 }) {
   return (
-    <div className="border-b border-[#141A17] py-3.5 last:border-b-0 font-sans">
+    <div className="border-b border-[var(--t-border)] py-3.5 last:border-b-0 font-sans">
       <div className="flex flex-wrap items-center gap-2 mb-1.5">
-        <code className="font-mono text-[#22C55E] font-semibold text-sm">{name}</code>
-        <span className="font-mono rounded bg-zinc-900 border border-zinc-800 px-1.5 py-0.5 text-[11px] text-zinc-300">
+        <code className="font-mono text-[var(--t-green)] font-semibold text-sm">{name}</code>
+        <span className="font-mono rounded bg-[var(--t-elevated)] border border-[var(--t-border)] px-1.5 py-0.5 text-[11px] text-[var(--t-text)]">
           {type}
         </span>
         {location && (
-          <span className="font-mono rounded bg-[#111513] border border-[#1B241F] px-1.5 py-0.5 text-[10px] text-zinc-400">
+          <span className="font-mono rounded bg-[var(--t-bg)] border border-[var(--t-border)] px-1.5 py-0.5 text-[10px] text-[var(--t-muted)]">
             {location}
           </span>
         )}
@@ -47,17 +47,17 @@ export function ParamField({
             Required
           </span>
         ) : (
-          <span className="font-mono rounded bg-zinc-900/60 border border-zinc-800/80 px-1.5 py-0.5 text-[10px] text-zinc-500 uppercase">
+          <span className="font-mono rounded bg-[var(--t-bg)] border border-[var(--t-border)] px-1.5 py-0.5 text-[10px] text-[var(--t-muted-dim)] uppercase">
             Optional
           </span>
         )}
         {defaultValue && (
-          <span className="text-zinc-500 text-[11px] font-mono">
-            default: <code className="text-zinc-300">{defaultValue}</code>
+          <span className="text-[var(--t-muted)] text-[11px] font-mono">
+            default: <code className="text-[var(--t-text)]">{defaultValue}</code>
           </span>
         )}
       </div>
-      <div className="text-zinc-300 text-xs sm:text-[13px] leading-relaxed space-y-1 pl-0.5">
+      <div className="text-[var(--t-text)]/90 text-xs sm:text-[13px] leading-relaxed space-y-1 pl-0.5">
         {children}
       </div>
     </div>
@@ -66,9 +66,9 @@ export function ParamField({
 
 export function ParameterTable({ parameters = [], children }: ParameterTableProps) {
   return (
-    <div className="my-6 rounded-xl border border-[#1B241F] bg-[#0B0D0C] px-4 py-2 font-sans">
+    <div className="my-6 rounded-xl border border-[var(--t-border)] bg-[var(--t-surface)] px-4 py-2 font-sans">
       {parameters.length > 0 ? (
-        <div className="divide-y divide-[#141A17]">
+        <div className="divide-y divide-[var(--t-border)]">
           {parameters.map((param, idx) => (
             <ParamField
               key={idx}

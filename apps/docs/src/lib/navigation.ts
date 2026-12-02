@@ -1,4 +1,4 @@
-export type DocSectionKey = 'documentation' | 'api' | 'guides' | 'tools';
+export type DocSectionKey = 'documentation' | 'api';
 
 export interface DocSectionTab {
   key: DocSectionKey;
@@ -17,6 +17,7 @@ export const DOC_SECTIONS: DocSectionTab[] = [
       'Core Concepts',
       'Webhooks & Reliability',
       'SDKs & Tools',
+      'Guides',
       'Architecture',
     ],
   },
@@ -25,18 +26,6 @@ export const DOC_SECTIONS: DocSectionTab[] = [
     label: 'API reference',
     href: '/api-reference/events',
     groups: ['API Reference'],
-  },
-  {
-    key: 'guides',
-    label: 'Guides & examples',
-    href: '/guides/verify-webhook-signatures',
-    groups: ['Guides'],
-  },
-  {
-    key: 'tools',
-    label: 'Dev tools',
-    href: '/tools/api-explorer',
-    groups: [],
   },
 ];
 
@@ -63,7 +52,5 @@ export const TOOL_ITEMS = [
 
 export function detectSectionFromPathname(pathname: string): DocSectionKey {
   if (pathname.startsWith('/api-reference')) return 'api';
-  if (pathname.startsWith('/guides')) return 'guides';
-  if (pathname.startsWith('/tools')) return 'tools';
   return 'documentation';
 }

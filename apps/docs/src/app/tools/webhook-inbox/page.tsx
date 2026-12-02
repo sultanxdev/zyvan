@@ -92,7 +92,7 @@ export default function WebhookInboxPage() {
             <Link href="/" className="inline-flex items-center gap-1.5 text-xs text-[var(--t-muted)] hover:text-[var(--t-green)] transition-colors">
               <ArrowLeft className="w-3.5 h-3.5" /> Back to Docs Home
             </Link>
-            <h1 className="text-2xl sm:text-3xl font-bold text-[var(--t-heading)] flex items-center gap-2.5">
+            <h1 className="font-heading text-2xl sm:text-3xl font-medium text-[var(--t-heading)] flex items-center gap-2.5">
               <Server className="w-6 h-6 text-[var(--t-green)]" />
               Webhook Sandbox Inbox
             </h1>
@@ -176,7 +176,7 @@ export default function WebhookInboxPage() {
             </div>
 
             <div className="space-y-3">
-              <h2 className="text-sm font-semibold text-white">
+              <h2 className="font-heading text-sm font-medium text-[var(--t-heading)]">
                 Captured Requests ({inbox.requests?.length ?? 0})
               </h2>
               {(!inbox.requests || inbox.requests.length === 0) ? (

@@ -271,7 +271,7 @@ export function ApiPlayground() {
         <div>
           <div className="flex items-center gap-2 mb-1">
             <Terminal className="w-4 h-4 text-[#22C55E]" />
-            <h3 className="font-bold text-sm text-zinc-100">Interactive OpenAPI Explorer</h3>
+            <h3 className="font-heading font-medium text-sm text-zinc-100">Interactive OpenAPI Explorer</h3>
           </div>
           <p className="text-[11px] text-zinc-400">
             Execute real API requests via the Zyvan documentation proxy or test against /openapi.json.
