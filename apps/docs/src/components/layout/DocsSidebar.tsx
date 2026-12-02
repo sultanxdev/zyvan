@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useRef } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion, useScroll, useSpring } from 'motion/react';
@@ -25,6 +25,7 @@ export function DocsSidebar({ groups, onItemClick }: DocsSidebarProps) {
   const pathname = usePathname() || '/';
   const activeSection = detectSectionFromPathname(pathname);
   const navScrollRef = useRef<HTMLElement>(null);
+  const [canScroll, setCanScroll] = useState(false);
 
   const { scrollYProgress } = useScroll({ container: navScrollRef });
   const scrollScaleY = useSpring(scrollYProgress, {
@@ -36,21 +37,34 @@ export function DocsSidebar({ groups, onItemClick }: DocsSidebarProps) {
   const activeSectionMeta = DOC_SECTIONS.find((s) => s.key === activeSection) ?? DOC_SECTIONS[0];
   const visibleGroups = groups.filter((g) => activeSectionMeta.groups.includes(g.name));
 
+  useEffect(() => {
+    const checkScroll = () => {
+      const el = navScrollRef.current;
+      if (!el) return;
+      setCanScroll(el.scrollHeight > el.clientHeight + 4);
+    };
+    checkScroll();
+    window.addEventListener('resize', checkScroll);
+    return () => window.removeEventListener('resize', checkScroll);
+  }, [activeSection, visibleGroups.length]);
+
   return (
     <aside
       aria-label="Documentation sidebar navigation"
       className="relative h-full w-full flex flex-col font-sans text-[13px] select-none"
     >
-      {/* Subtle Sidebar Scroll Progress Track */}
-      <div
-        aria-hidden="true"
-        className="pointer-events-none absolute right-0 top-3 bottom-3 w-[2px] rounded-full bg-transparent overflow-hidden"
-      >
-        <motion.div
-          className="w-full h-full origin-top bg-gradient-to-b from-[var(--t-green)]/70 via-[var(--t-green)]/40 to-transparent"
-          style={{ scaleY: scrollScaleY }}
-        />
-      </div>
+      {/* Subtle Sidebar Scroll Progress Track (shown only when sidebar actually scrolls) */}
+      {canScroll && (
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute right-0 top-3 bottom-3 w-[2px] rounded-full bg-transparent overflow-hidden"
+        >
+          <motion.div
+            className="w-full h-full origin-top bg-gradient-to-b from-[var(--t-green)]/70 via-[var(--t-green)]/35 to-transparent"
+            style={{ scaleY: scrollScaleY }}
+          />
+        </div>
+      )}
 
       <nav
         ref={navScrollRef}

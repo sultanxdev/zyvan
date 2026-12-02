@@ -32,19 +32,22 @@ export function TableOfContents({ toc, slug }: TableOfContentsProps) {
     if (toc.length === 0) return;
 
     const handleScroll = () => {
+      if (window.scrollY < 40) {
+        setActiveId(toc[0].id);
+        return;
+      }
+
       const headingElements = toc
         .map((item) => document.getElementById(item.id))
         .filter(Boolean) as HTMLElement[];
 
-      const scrollPosition = window.scrollY + 140;
-
-      for (let i = headingElements.length - 1; i >= 0; i--) {
-        const el = headingElements[i];
-        if (el.offsetTop <= scrollPosition) {
-          setActiveId(el.id);
-          break;
+      let currentId = toc[0]?.id || '';
+      for (const el of headingElements) {
+        if (el.getBoundingClientRect().top <= 140) {
+          currentId = el.id;
         }
       }
+      setActiveId(currentId);
     };
 
     window.addEventListener('scroll', handleScroll, { passive: true });

@@ -202,9 +202,12 @@ export function ZyvanAnimatedDiagram() {
 
             {/* Travelling Glowing Packet Dot across main pipeline */}
             <motion.circle
-              r="4"
+              cx={164}
+              cy={88}
+              r={4}
               fill="#4ADE80"
               filter="url(#zyvanGlow)"
+              initial={{ cx: 164, cy: 88, opacity: 0 }}
               animate={{
                 cx: [164, 210, 358, 404, 554, 600],
                 cy: [88, 88, 88, 88, 78, 52],

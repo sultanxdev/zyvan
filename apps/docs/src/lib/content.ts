@@ -186,32 +186,36 @@ export function getAdjacentDocs(currentSlug: string): {
 }
 
 export function getSearchIndex(): SearchDocItem[] {
-  const docs = getAllDocs();
+  const groups = getNavigation();
+  const docsMap = new Map(getAllDocs().map((d) => [d.slug, d]));
   const items: SearchDocItem[] = [];
 
-  for (const doc of docs) {
-    const category =
-      doc.frontmatter.sidebar?.group || doc.frontmatter.category || 'Documentation';
+  for (const group of groups) {
+    for (const navItem of group.items) {
+      const doc = docsMap.get(navItem.slug);
+      if (!doc) continue;
 
-    // Page-level entry
-    items.push({
-      slug: doc.slug,
-      title: doc.frontmatter.title,
-      description: doc.frontmatter.description || '',
-      category,
-      apiMethod: doc.frontmatter.apiMethod,
-    });
+      const category =
+        doc.frontmatter.sidebar?.group || doc.frontmatter.category || 'Documentation';
 
-    // Heading-level entries for deep search
-    for (const h of doc.toc) {
       items.push({
         slug: doc.slug,
         title: doc.frontmatter.title,
         description: doc.frontmatter.description || '',
         category,
-        heading: h.title,
-        headingId: h.id,
+        apiMethod: doc.frontmatter.apiMethod,
       });
+
+      for (const h of doc.toc) {
+        items.push({
+          slug: doc.slug,
+          title: doc.frontmatter.title,
+          description: doc.frontmatter.description || '',
+          category,
+          heading: h.title,
+          headingId: h.id,
+        });
+      }
     }
   }
 

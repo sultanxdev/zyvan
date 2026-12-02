@@ -499,9 +499,9 @@ export function LandingInteractive() {
                 </div>
                 <h4 className="font-heading text-xs font-medium text-[var(--t-heading)] mb-1.5">{s.title}</h4>
                 <p className="text-xs text-[var(--t-muted)] leading-relaxed mb-3">{s.detail}</p>
-                <div className="flex items-center justify-between pt-2 border-t border-[var(--t-border)] text-[11px] font-mono">
-                  <span className="text-[var(--t-muted-dim)]">Guarantee:</span>
-                  <span className="text-[var(--t-green)] font-semibold">{s.metric}</span>
+                <div className="flex items-center justify-between gap-2 pt-2 border-t border-[var(--t-border)] text-[11px] font-mono">
+                  <span className="text-[var(--t-muted-dim)]">Guarantee</span>
+                  <span className="text-[var(--t-green)] font-semibold whitespace-nowrap">{s.metric}</span>
                 </div>
               </motion.button>
             );

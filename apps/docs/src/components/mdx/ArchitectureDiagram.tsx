@@ -33,7 +33,7 @@ export function ArchitectureDiagram() {
         </span>
       </div>
 
-      <div className="min-w-[680px] py-2">
+      <div className="min-w-[560px] py-2">
         <div className="grid grid-cols-5 gap-3 items-center text-center text-xs">
           <motion.div
             whileHover={{ y: -2 }}
@@ -107,7 +107,7 @@ export function ArchitectureDiagram() {
 
           <motion.div
             whileHover={{ y: -2 }}
-            className="rounded-lg border border-amber-500/30 bg-amber-950/10 p-3.5 flex flex-col items-center"
+            className="rounded-lg border border-amber-500/35 bg-[var(--t-bg)] p-3.5 flex flex-col items-center"
           >
             <span className="font-mono text-amber-400 text-[10px] font-bold uppercase mb-1">
               Backoff
@@ -120,7 +120,7 @@ export function ArchitectureDiagram() {
 
           <motion.div
             whileHover={{ y: -2 }}
-            className="rounded-lg border border-red-500/30 bg-red-950/10 p-3.5 flex flex-col items-center"
+            className="rounded-lg border border-red-500/35 bg-[var(--t-bg)] p-3.5 flex flex-col items-center"
           >
             <span className="font-mono text-red-400 text-[10px] font-bold uppercase mb-1">
               Recovery
