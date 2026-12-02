@@ -1,0 +1,127 @@
+---
+title: "Node.js / TypeScript"
+description: "Complete reference for @zyvan/sdk: typed client resources, automatic retries, dead-letter recovery, and zero-dependency webhook verification."
+category: "SDK & CLI"
+order: 1
+readTime: "6 min"
+---
+
+The official `@zyvan/sdk` provides zero-dependency runtime support across Node.js 18+, Next.js App Router, Bun, Deno, and Cloudflare Workers.
+
+---
+
+## Installation
+
+<CodeTabs
+  tabs={[
+    { label: "pnpm", language: "bash", code: "pnpm add @zyvan/sdk" },
+    { label: "npm", language: "bash", code: "npm install @zyvan/sdk" },
+    { label: "yarn", language: "bash", code: "yarn add @zyvan/sdk" },
+    { label: "bun", language: "bash", code: "bun add @zyvan/sdk" }
+  ]}
+/>
+
+---
+
+## Initializing `ZyvanClient`
+
+```typescript
+import { ZyvanClient } from '@zyvan/sdk';
+
+const zyvan = new ZyvanClient({
+  apiKey: process.env.ZYVAN_API_KEY!,
+  projectId: 'prj_live_01H8X92M4Q', // Optional default X-Project-Id
+  timeoutMs: 10000,                  // Default 10s HTTP timeout
+  maxRetries: 3,                     // Automatic retries on safe operations
+});
+```
+
+---
+
+## Resources Overview
+
+### 1. Events (`zyvan.events`)
+
+```typescript
+const event = await zyvan.events.send({
+  type: 'order.completed',
+  tenantId: 'cust_acme_corp',
+  idempotencyKey: 'tx_ord_998124_stripe',
+  payload: { orderId: 'ord_998124', totalCents: 14900, currency: 'USD' },
+});
+
+const history = await zyvan.events.list({ eventType: 'order.*', limit: 25 });
+```
+
+### 2. Destinations (`zyvan.destinations`)
+
+```typescript
+const destination = await zyvan.destinations.create({
+  url: 'https://api.customer.com/webhooks',
+  description: 'Primary Receiver',
+  eventTypes: ['order.*', 'invoice.paid'],
+  rateLimit: 100,
+});
+
+await zyvan.destinations.test(destination.id);
+await zyvan.destinations.rotateSecret(destination.id);
+```
+
+### 3. Tenants (`zyvan.tenants`)
+
+```typescript
+await zyvan.tenants.create({
+  externalId: 'cust_enterprise_acme',
+  name: 'Acme Enterprise',
+  concurrencyLimit: 25,
+  rateLimit: 500,
+});
+```
+
+### 4. Dead Letters (`zyvan.deadLetters`)
+
+```typescript
+const dlq = await zyvan.deadLetters.list({ status: 'open', limit: 50 });
+
+await zyvan.deadLetters.replay('del_01H8X92M4Q892', {
+  idempotencyKey: 'replay_del_01H8X92M4Q892',
+});
+
+await zyvan.deadLetters.replayBulk(
+  { filter: { destinationId: 'dst_01H8X92M4Q01' }, limit: 250 },
+  { idempotencyKey: 'bulk_replay_outage' }
+);
+```
+
+---
+
+## Typed Errors
+
+`@zyvan/sdk` exports typed error classes inheriting from `ZyvanError`:
+- `AuthenticationError` (`401`) & `AuthorizationError` (`403`)
+- `ValidationError` (`400`) & `NotFoundError` (`404`)
+- `ConflictError` (`409` idempotency payload mismatch)
+- `RateLimitError` (`429` with `retryAfter` delay)
+- `ServerError` (`5xx`) & `NetworkError` (timeouts / transport drops)
+- `WebhookVerificationError` (HMAC signature or timestamp tolerance failure)
+
+---
+
+## Webhook Verification (`webhooks.constructEvent`)
+
+```typescript
+import { webhooks, WebhookVerificationError } from '@zyvan/sdk';
+
+try {
+  const event = webhooks.constructEvent({
+    payload: rawBody,
+    headers: request.headers,
+    secret: process.env.ZYVAN_WEBHOOK_SECRET!,
+    toleranceSec: 300,
+  });
+} catch (err) {
+  if (err instanceof WebhookVerificationError) {
+    // Reject invalid signature or expired timestamp with HTTP 401
+  }
+}
+```

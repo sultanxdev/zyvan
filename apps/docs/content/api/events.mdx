@@ -1,0 +1,84 @@
+---
+title: "Events"
+description: "Ingest webhook events with idempotency, list historical events, and inspect delivery fan-out timelines."
+category: "ENDPOINTS"
+order: 1
+apiMethod: "POST"
+apiPath: "/v1/events"
+readTime: "5 min"
+---
+
+The **Events** resource ingests immutable webhook payloads and fans out delivery jobs across matching active destinations.
+
+---
+
+## 1. Ingest Event
+
+<EndpointBadge method="POST" path="/v1/events" auth="Bearer API Key (events:write)" />
+
+<ParamGroup>
+  <ParamField name="type" type="string" required location="body">
+    Domain event name (e.g. `order.completed`, `invoice.paid`).
+  </ParamField>
+  <ParamField name="data" type="object" required location="body">
+    Arbitrary JSON payload up to `256KB`.
+  </ParamField>
+  <ParamField name="idempotency_key" type="string" location="body">
+    Optional 24-hour deduplication key (also accepted via the `Idempotency-Key` header).
+  </ParamField>
+  <ParamField name="tenant_id" type="string" location="body">
+    Optional customer partition ID for fair-share concurrency and rate caps.
+  </ParamField>
+  <ParamField name="headers" type="object" location="body">
+    Optional custom headers forwarded downstream (e.g. `{ "x-trace-id": "trc_9981" }`).
+  </ParamField>
+</ParamGroup>
+
+```bash
+curl -X POST https://api.zyvan.dev/v1/events \
+  -H "Authorization: Bearer zyvan_live_99f2e718b..." \
+  -H "Content-Type: application/json" \
+  -H "Idempotency-Key: tx_ord_998124_stripe" \
+  -d '{
+    "type": "order.completed",
+    "tenant_id": "cust_acme_corp",
+    "data": { "order_id": "ord_998124", "amount": 14900, "currency": "USD" }
+  }'
+```
+
+**Response (`202 Accepted` / `200 OK` on duplicate)**
+
+```json
+{
+  "id": "evt_01H8X92M4Q9823KJ",
+  "type": "order.completed",
+  "status": "QUEUED",
+  "duplicate": false,
+  "deliveryCount": 2,
+  "createdAt": "2026-03-24T12:00:00.124Z"
+}
+```
+
+---
+
+## 2. List Events
+
+<EndpointBadge method="GET" path="/v1/events" auth="Bearer API Key (events:read)" />
+
+```bash
+curl -X GET "https://api.zyvan.dev/v1/events?eventType=order.*&limit=20" \
+  -H "Authorization: Bearer zyvan_live_99f2e718b..."
+```
+
+---
+
+## 3. Get Event Details
+
+<EndpointBadge method="GET" path="/v1/events/:id" auth="Bearer API Key (events:read)" />
+
+```bash
+curl -X GET https://api.zyvan.dev/v1/events/evt_01H8X92M4Q9823KJ \
+  -H "Authorization: Bearer zyvan_live_99f2e718b..."
+```
+
+You can also test live event endpoints against your connected workspace in the [API & OpenAPI Explorer](/tools/api-explorer).

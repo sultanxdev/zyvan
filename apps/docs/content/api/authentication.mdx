@@ -1,0 +1,57 @@
+---
+title: "Authentication"
+description: "Authenticate Zyvan REST API requests using Bearer API keys, project scoping headers, and permission scopes."
+category: "OVERVIEW"
+order: 1
+readTime: "4 min"
+---
+
+All requests to the Zyvan REST API authenticate via an API key passed in the `Authorization` HTTP header.
+
+---
+
+## Base URLs
+
+| Environment | Base URL |
+| :--- | :--- |
+| **Production** | `https://api.zyvan.dev` |
+| **Local Development** | `http://localhost:4000` |
+
+---
+
+## Bearer Authorization & Key Prefixes
+
+```http
+Authorization: Bearer zyvan_live_99a8b7c6d5e4f3a2b1c0d9e8f7a6
+```
+
+- `zyvan_live_...`: Production API keys dispatching to live destinations.
+- `zyvan_test_...`: Sandbox/test API keys scoped to non-production pipelines.
+
+<Callout type="security" title="Keep Secrets Server-Side">
+  Store API keys strictly in server environment variables (`ZYVAN_API_KEY`). Never embed `zyvan_live_...` tokens in client-side bundles.
+</Callout>
+
+---
+
+## Project Scoping Header
+
+When your key spans multiple projects, attach the optional `x-project-id` header:
+
+```http
+x-project-id: prj_live_01H8X92M4Q
+```
+
+---
+
+## Permission Scopes
+
+| Scope | Capability |
+| :--- | :--- |
+| `events:write` | Ingest events via `POST /v1/events`. |
+| `events:read` | List events and inspect delivery attempt logs. |
+| `destinations:manage` | Create, pause, resume, rotate secrets, and test endpoints. |
+| `delivery:read` | Inspect delivery logs and dead-letter records. |
+| `delivery:replay` | Replay single or bulk dead-letter deliveries. |
+| `delivery:manage` | Dismiss or resolve dead-letter records. |
+| `*` | Full administrative access across all project endpoints. |

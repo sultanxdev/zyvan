@@ -1,0 +1,67 @@
+---
+title: "Destinations"
+description: "Create and manage webhook destinations, pause/resume traffic, rotate HMAC secrets, and send signed endpoint ping checks."
+category: "ENDPOINTS"
+order: 3
+apiMethod: "POST"
+apiPath: "/v1/destinations"
+readTime: "5 min"
+---
+
+Register HTTPS webhook targets, configure custom retry backoff policies, rotate signing secrets without downtime, and send test pings.
+
+---
+
+## 1. Create Destination
+
+<EndpointBadge method="POST" path="/v1/destinations" auth="Bearer API Key (destinations:manage)" />
+
+<ParamGroup>
+  <ParamField name="url" type="string" required location="body">
+    Target HTTPS URL receiving webhook `POST` requests.
+  </ParamField>
+  <ParamField name="description" type="string" location="body">
+    Human-readable endpoint label.
+  </ParamField>
+  <ParamField name="event_types" type="string[]" location="body">
+    Subscribed event patterns (supports wildcards like `order.*`). Defaults to `["*"]`.
+  </ParamField>
+  <ParamField name="rate_limit" type="number" defaultValue="100" location="body">
+    Max requests dispatched per second to this destination.
+  </ParamField>
+  <ParamField name="retry_policy" type="object" location="body">
+    Optional custom backoff (`max_attempts`, `initial_interval_sec`, `backoff_multiplier`, `max_interval_sec`).
+  </ParamField>
+</ParamGroup>
+
+```bash
+curl -X POST https://api.zyvan.dev/v1/destinations \
+  -H "Authorization: Bearer zyvan_live_99f2e718b..." \
+  -H "Content-Type: application/json" \
+  -d '{
+    "url": "https://api.customer.com/webhooks",
+    "description": "Primary Customer Webhook",
+    "event_types": ["order.*", "payment.*"],
+    "rate_limit": 150
+  }'
+```
+
+---
+
+## 2. List Destinations
+
+<EndpointBadge method="GET" path="/v1/destinations" auth="Bearer API Key (destinations:manage)" />
+
+```bash
+curl -X GET https://api.zyvan.dev/v1/destinations \
+  -H "Authorization: Bearer zyvan_live_99f2e718b..."
+```
+
+---
+
+## 3. Pause, Resume, Rotate Secret & Test
+
+- `POST /v1/destinations/:id/pause` — Pause outbound dispatches safely.
+- `POST /v1/destinations/:id/resume` — Resume buffered dispatches.
+- `POST /v1/destinations/:id/rotate-secret` — Issue a new `whsec_...` secret while emitting `X-Zyvan-Signature-Previous` for zero-downtime rollovers.
+- `POST /v1/destinations/:id/test` — Dispatch an instant signed `endpoint.ping` webhook and return `{ success, statusCode, latencyMs }`.

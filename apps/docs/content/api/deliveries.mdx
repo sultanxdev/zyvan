@@ -1,0 +1,58 @@
+---
+title: "Deliveries & Attempts"
+description: "List delivery jobs by destination, inspect chronological HTTP attempt telemetry, and trigger event-level replays."
+category: "ENDPOINTS"
+order: 2
+apiMethod: "GET"
+apiPath: "/v1/destinations/:destinationId/deliveries"
+readTime: "4 min"
+---
+
+A **Delivery** tracks routing an event to one matching destination and records each HTTP dispatch attempt (`statusCode`, `latencyMs`, `responseBody`).
+
+---
+
+## 1. List Deliveries by Destination
+
+<EndpointBadge method="GET" path="/v1/destinations/:destinationId/deliveries" auth="Bearer API Key (events:read)" />
+
+| Parameter | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `limit` | `integer` | `50` | Maximum items returned (`1` – `100`). |
+| `cursor` | `string` | — | Opaque pagination cursor. |
+
+```bash
+curl -X GET "https://api.zyvan.dev/v1/destinations/dst_01H8X92M4Q01/deliveries?limit=25" \
+  -H "Authorization: Bearer zyvan_live_99f2e718b..."
+```
+
+```json
+{
+  "data": [
+    {
+      "id": "del_01H8X92M4Q892",
+      "eventId": "evt_01H8X92M4Q",
+      "destinationId": "dst_01H8X92M4Q01",
+      "status": "delivered",
+      "attempts": 1,
+      "createdAt": "2026-03-24T12:00:00Z",
+      "deliveredAt": "2026-03-24T12:00:00.412Z"
+    }
+  ],
+  "pagination": { "hasMore": false, "nextCursor": null }
+}
+```
+
+---
+
+## 2. Inspect Attempt Logs
+
+<EndpointBadge method="GET" path="/v1/events/:id" auth="Bearer API Key (events:read)" />
+
+Each delivery item in `data.deliveries[]` exposes chronological `attempts[]` traces including `attemptNo`, `statusCode`, `latencyMs`, `errorMessage`, and truncated `responseBody`.
+
+---
+
+## 3. Event-Level & DLQ Replay
+
+Trigger an event-wide replay via `POST /v1/events/:id/replay`, or replay individual exhausted deliveries in the [Dead-Letter Queue API](/api/dlq).

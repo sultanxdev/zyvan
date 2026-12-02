@@ -1,0 +1,51 @@
+---
+title: "Dead-Letter Queue"
+description: "List quarantined deliveries, fetch triage metrics, and execute idempotent single or bulk replays."
+category: "ENDPOINTS"
+order: 5
+apiMethod: "GET"
+apiPath: "/v1/dead-letters"
+readTime: "5 min"
+---
+
+Query exhausted webhook deliveries quarantined in the **Dead-Letter Queue (DLQ)** and trigger rate-paced single or bulk recovery replays.
+
+---
+
+## 1. List Dead Letters
+
+<EndpointBadge method="GET" path="/v1/dead-letters" auth="Bearer API Key (delivery:read)" />
+
+| Parameter | Type | Default | Description |
+| :--- | :--- | :--- | :--- |
+| `destinationId` | `string` | — | Filter by destination ID. |
+| `status` | `string` | `open` | `open`, `dismissed`, or `resolved`. |
+| `failedAfter` / `failedBefore` | `string` | — | ISO 8601 time window filters. |
+| `limit` | `integer` | `50` | Maximum items returned (`1` – `100`). |
+
+```bash
+curl -X GET "https://api.zyvan.dev/v1/dead-letters?destinationId=dst_accounting&limit=25" \
+  -H "Authorization: Bearer zyvan_live_99f2e718b..."
+```
+
+---
+
+## 2. Triage Summary
+
+<EndpointBadge method="GET" path="/v1/dead-letters/summary" auth="Bearer API Key (delivery:read)" />
+
+Returns counts (`totalDeadLetters`, `openCount`, `dismissedCount`, `resolvedCount`) and `topFailingDestinations[]`.
+
+---
+
+## 3. Replay Single or Bulk Deliveries
+
+<EndpointBadge method="POST" path="/v1/dead-letters/:id/replay" auth="Bearer API Key (delivery:replay)" />
+
+```bash
+curl -X POST https://api.zyvan.dev/v1/dead-letters/del_01H8X92M4Q892/replay \
+  -H "Authorization: Bearer zyvan_live_99f2e718b..." \
+  -H "Idempotency-Key: replay_del_01H8X92M4Q892"
+```
+
+For destination-wide recovery, send `POST /v1/dead-letters/replay-bulk` with `{ "destinationId": "...", "limit": 250 }`. To triage without redelivering, call `POST /v1/dead-letters/:id/dismiss` or `/resolve`.

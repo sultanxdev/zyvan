@@ -1,0 +1,75 @@
+---
+title: "Errors & Limits"
+description: "Unified JSON error schema, HTTP status dictionary, rate limit Retry-After headers, and payload size bounds."
+category: "OVERVIEW"
+order: 2
+readTime: "4 min"
+---
+
+Zyvan returns conventional HTTP status codes paired with a deterministic JSON error envelope across all `/v1/*` routes.
+
+---
+
+## Standard Error Schema
+
+```json
+{
+  "code": "invalid_request",
+  "message": "The event 'type' parameter is required.",
+  "request_id": "req_01H8X94...",
+  "details": {
+    "issues": [
+      { "path": ["type"], "message": "Required" }
+    ]
+  }
+}
+```
+
+---
+
+## Status Code Reference
+
+| Status | Error Code | Meaning |
+| :--- | :--- | :--- |
+| `400` | `invalid_request` | Missing or invalid JSON body, header, or query parameter. |
+| `401` | `authentication_failed` | Missing, expired, or invalid Bearer API key. |
+| `403` | `authorization_denied` | API key lacks the required permission scope. |
+| `404` | `not_found` | Requested event, destination, delivery, or tenant does not exist. |
+| `409` | `conflict` / `duplicate_idempotency_key` | Idempotency key reused with mismatched payload or concurrent replay race. |
+| `413` | `payload_too_large` | Event JSON body exceeds the `256KB` ingestion limit. |
+| `429` | `rate_limited` / `quota_exceeded` | Tenant/destination rate limit or monthly plan quota reached. Inspect `Retry-After`. |
+| `500` | `internal_error` | Unexpected gateway failure; safe to retry with the same `Idempotency-Key`. |
+
+---
+
+## Handling Rate Limits (`429`)
+
+```http
+HTTP/1.1 429 Too Many Requests
+Content-Type: application/json
+Retry-After: 3
+
+{
+  "code": "rate_limited",
+  "message": "Rate limit exceeded. Please back off and retry.",
+  "request_id": "req_01H8X94...",
+  "details": {}
+}
+```
+
+```typescript
+import { ZyvanClient, RateLimitError } from '@zyvan/sdk';
+
+const zyvan = new ZyvanClient({
+  apiKey: process.env.ZYVAN_API_KEY!,
+  maxRetries: 3, // Automatically honors Retry-After headers
+});
+
+try {
+  await zyvan.events.send({ /* ... */ });
+} catch (err) {
+  if (err instanceof RateLimitError) {
+    console.error(`Retry after ${err.retryAfter}ms`);
+  }
+}
+```
