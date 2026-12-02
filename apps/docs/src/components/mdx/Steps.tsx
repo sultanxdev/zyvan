@@ -4,32 +4,43 @@ import React from 'react';
 
 interface StepProps {
   title: string;
+  number?: number;
   stepNumber?: number;
+  badge?: string;
   children: React.ReactNode;
 }
 
-export function Step({ title, stepNumber, children }: StepProps) {
+export function Step({ title, number, stepNumber, badge, children }: StepProps) {
+  const resolvedStep = stepNumber ?? number ?? 1;
+
   return (
-    <div className="relative pl-8 pb-8 last:pb-2">
-      {/* Activity line connector */}
+    <div className="relative pl-9 pb-8 last:pb-2 group">
+      {/* Vertical timeline connector */}
       <div
-        className="absolute left-[11px] top-7 bottom-0 w-[1px] bg-[#1B241F]"
+        className="absolute left-[13px] top-7 bottom-0 w-[1px] bg-gradient-to-b from-[#22C55E]/40 via-[#1B241F] to-transparent"
         aria-hidden="true"
       />
 
       {/* Number Badge */}
       <div
-        className="absolute left-0 top-0 flex h-6 w-6 items-center justify-center rounded-full border border-[#22C55E]/40 bg-[#0B0D0C] text-[11px] font-semibold text-[#22C55E] font-mono shadow-sm"
+        className="absolute left-0 top-0 flex h-7 w-7 items-center justify-center rounded-full border border-[#22C55E]/40 bg-[#0B0D0C] text-xs font-bold text-[#22C55E] font-mono shadow-[0_0_12px_rgba(34,197,94,0.12)] group-hover:border-[#22C55E] group-hover:bg-[#22C55E]/10 transition-colors"
         aria-hidden="true"
       >
-        {stepNumber}
+        {resolvedStep}
       </div>
 
       <div>
-        <h3 className="font-semibold text-sm text-zinc-100 mb-2 font-mono">
-          {title}
-        </h3>
-        <div className="text-xs sm:text-sm text-zinc-400 space-y-3 font-mono">
+        <div className="flex flex-wrap items-center gap-2 mb-2">
+          <h3 className="font-semibold text-base text-white font-sans">
+            {title}
+          </h3>
+          {badge && (
+            <span className="rounded-md bg-[#22C55E]/10 border border-[#22C55E]/30 px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider text-[#22C55E] font-semibold">
+              {badge}
+            </span>
+          )}
+        </div>
+        <div className="text-sm text-zinc-300 space-y-3 font-sans leading-relaxed">
           {children}
         </div>
       </div>
@@ -38,15 +49,14 @@ export function Step({ title, stepNumber, children }: StepProps) {
 }
 
 export function Steps({ children }: { children: React.ReactNode }) {
-  // Inject index as stepNumber automatically
   const stepElements = React.Children.map(children, (child, idx) => {
     if (React.isValidElement<StepProps>(child)) {
       return React.cloneElement(child, {
-        stepNumber: child.props.stepNumber ?? idx + 1,
+        stepNumber: child.props.stepNumber ?? child.props.number ?? idx + 1,
       });
     }
     return child;
   });
 
-  return <div className="my-6">{stepElements}</div>;
+  return <div className="my-7">{stepElements}</div>;
 }
