@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { Copy, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import clsx from 'clsx';
+import { renderHighlightedCode } from '@/lib/syntax-highlight';
 
 interface ResponseExampleProps {
   status?: number;
