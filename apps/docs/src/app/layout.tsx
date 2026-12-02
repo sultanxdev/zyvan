@@ -1,14 +1,22 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter } from 'next/font/google';
+import { Inter, JetBrains_Mono } from 'next/font/google';
 import { MotionConfig } from 'motion/react';
 import './globals.css';
+import { SITE_CONFIG } from '@/lib/constants';
+import { getNavigation, getSearchIndex } from '@/lib/content';
+import { DocsShell } from '@/components/layout/DocsShell';
 
 const inter = Inter({
   variable: '--font-inter',
   subsets: ['latin'],
   display: 'swap',
 });
-import { SITE_CONFIG } from '@/lib/constants';
+
+const jetbrainsMono = JetBrains_Mono({
+  variable: '--font-jetbrains-mono',
+  subsets: ['latin'],
+  display: 'swap',
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_CONFIG.url),
@@ -25,6 +33,7 @@ export const metadata: Metadata = {
     'dead-letter queue',
     'retry engine',
     'Node.js SDK',
+    'OpenAPI',
     'Zyvan',
   ],
   authors: [{ name: 'Zyvan Team', url: 'https://zyvan.dev' }],
@@ -50,13 +59,10 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: '#050505',
+  themeColor: '#050606',
   width: 'device-width',
   initialScale: 1,
 };
-
-import { getNavigation, getSearchIndex } from '@/lib/content';
-import { DocsShell } from '@/components/layout/DocsShell';
 
 export default function RootLayout({
   children,
@@ -67,8 +73,8 @@ export default function RootLayout({
   const searchIndex = getSearchIndex();
 
   return (
-    <html lang="en" className={`dark ${inter.variable}`}>
-      <body className="bg-[#050505] text-[#F4F4F5] antialiased min-h-screen flex flex-col">
+    <html lang="en" className={`dark ${inter.variable} ${jetbrainsMono.variable}`}>
+      <body className="bg-[#050606] text-[#F4F4F5] font-sans antialiased min-h-screen flex flex-col">
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:px-3 focus:py-2 focus:bg-[#22C55E] focus:text-black focus:rounded focus:font-semibold text-xs"

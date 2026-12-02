@@ -10,30 +10,30 @@
   --color-muted: var(--zyvan-muted);
   --color-code: var(--zyvan-code-bg);
 
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
   --font-sans: var(--font-inter), 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-inter: var(--font-inter), 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
 :root {
-  /* Zyvan Restrained Dark + Green Palette */
-  --zyvan-bg: #050505;
+  /* Zyvan / Trigger-inspired Dark + Emerald Palette */
+  --zyvan-bg: #050606;
   --zyvan-surface: #0B0D0C;
-  --zyvan-surface-elevated: #101412;
+  --zyvan-surface-elevated: #111513;
   --zyvan-border: #1B241F;
   --zyvan-border-subtle: rgba(255, 255, 255, 0.08);
 
   --zyvan-green: #22C55E;
   --zyvan-green-hover: #16A34A;
-  --zyvan-green-muted: rgba(34, 197, 94, 0.15);
+  --zyvan-green-muted: rgba(34, 197, 94, 0.14);
   --zyvan-green-glow: rgba(34, 197, 94, 0.25);
 
   --zyvan-text: #F4F4F5;
   --zyvan-muted: #A1A1AA;
   --zyvan-muted-dark: #71717A;
 
-  --zyvan-code-bg: #070908;
-  --zyvan-code-border: #141A17;
+  --zyvan-code-bg: #080A09;
+  --zyvan-code-border: #161E1A;
 
   --zyvan-error: #EF4444;
   --zyvan-error-muted: rgba(239, 68, 68, 0.15);
@@ -60,7 +60,7 @@ html {
 body {
   background-color: var(--zyvan-bg);
   color: var(--zyvan-text);
-  font-family: var(--font-inter), 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   min-height: 100vh;
@@ -94,22 +94,31 @@ h1, h2, h3, h4, h5, h6 {
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(34, 197, 94, 0.4);
+  background: rgba(34, 197, 94, 0.45);
 }
 
-/* Subtle background grid pattern */
+/* Subtle background grid + emerald spotlight */
 .bg-grid-pattern {
   background-size: 32px 32px;
   background-image:
-    linear-gradient(to right, rgba(27, 36, 31, 0.5) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(27, 36, 31, 0.5) 1px, transparent 1px);
+    linear-gradient(to right, rgba(27, 36, 31, 0.42) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(27, 36, 31, 0.42) 1px, transparent 1px);
+}
+
+.hero-spotlight {
+  background: radial-gradient(
+    ellipse 70% 50% at 50% 0%,
+    rgba(34, 197, 94, 0.11) 0%,
+    rgba(34, 197, 94, 0.03) 45%,
+    transparent 75%
+  );
 }
 
 /* Green activity line motif: ━━━━━━━━━━●━━━━━━━━━━ */
 .activity-line {
   position: relative;
   height: 1px;
-  background: linear-gradient(90deg, transparent 0%, rgba(34, 197, 94, 0.4) 50%, transparent 100%);
+  background: linear-gradient(90deg, transparent 0%, rgba(34, 197, 94, 0.45) 50%, transparent 100%);
 }
 .activity-dot {
   position: absolute;
@@ -122,3 +131,13 @@ h1, h2, h3, h4, h5, h6 {
   background: var(--zyvan-green);
   box-shadow: 0 0 8px var(--zyvan-green);
 }
+
+/* Syntax highlighter token palette */
+.tok-kw { color: #34D399; }
+.tok-fn { color: #93C5FD; }
+.tok-str { color: #86EFAC; }
+.tok-num { color: #FBBF24; }
+.tok-cm { color: #6B7280; font-style: italic; }
+.tok-type { color: #67E8F9; }
+.tok-prop { color: #E4E4E7; }
+.tok-op { color: #A1A1AA; }

@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { DocsHeader } from './DocsHeader';
 import { DocsSidebar } from './DocsSidebar';
 import { DocsSearch } from './DocsSearch';
@@ -17,8 +18,34 @@ export function DocsShell({ groups, searchIndex, children }: DocsShellProps) {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
 
+  // Global keyboard shortcuts: Cmd/Ctrl + K or '/' opens Command Palette
+  useEffect(() => {
+    const handleGlobalKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsSearchOpen((prev) => !prev);
+        return;
+      }
+
+      if (e.key === '/' && !isSearchOpen) {
+        const tag = (e.target as HTMLElement | null)?.tagName;
+        const isEditable =
+          tag === 'INPUT' ||
+          tag === 'TEXTAREA' ||
+          (e.target as HTMLElement | null)?.isContentEditable;
+        if (!isEditable) {
+          e.preventDefault();
+          setIsSearchOpen(true);
+        }
+      }
+    };
+
+    window.addEventListener('keydown', handleGlobalKey);
+    return () => window.removeEventListener('keydown', handleGlobalKey);
+  }, [isSearchOpen]);
+
   return (
-    <div className="min-h-screen flex flex-col bg-[#050505] text-[#F4F4F5] font-mono">
+    <div className="min-h-screen flex flex-col bg-[#050606] text-[#F4F4F5] font-sans">
       {/* Top Header */}
       <DocsHeader
         onOpenSearch={() => setIsSearchOpen(true)}
@@ -27,9 +54,9 @@ export function DocsShell({ groups, searchIndex, children }: DocsShellProps) {
       />
 
       {/* Main Container */}
-      <div className="flex-1 w-full max-w-[1440px] mx-auto flex">
-        {/* Left Desktop Sidebar (Hidden on mobile < 1024px) */}
-        <div className="hidden lg:block w-64 shrink-0 border-r border-[#1B241F] bg-[#050505]">
+      <div className="flex-1 w-full max-w-[1480px] mx-auto flex">
+        {/* Left Desktop Sidebar */}
+        <div className="hidden lg:block w-68 shrink-0 border-r border-[#1B241F] bg-[#050606]">
           <div className="sticky top-14 h-[calc(100vh-3.5rem)] overflow-y-auto">
             <DocsSidebar groups={groups} />
           </div>
@@ -37,51 +64,59 @@ export function DocsShell({ groups, searchIndex, children }: DocsShellProps) {
 
         {/* Center Content Reading Column */}
         <div className="flex-1 min-w-0 flex flex-col justify-between">
-          <div className="flex-1">
-            {children}
-          </div>
+          <div className="flex-1">{children}</div>
           <DocsFooter />
         </div>
       </div>
 
-      {/* Mobile Slide-Out Drawer */}
-      {isMobileNavOpen && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          aria-label="Mobile navigation"
-          className="fixed inset-0 z-50 lg:hidden flex"
-        >
-          {/* Backdrop */}
+      {/* Mobile Slide-Out Drawer with Motion */}
+      <AnimatePresence>
+        {isMobileNavOpen && (
           <div
-            className="fixed inset-0 bg-black/80 backdrop-blur-sm"
-            onClick={() => setIsMobileNavOpen(false)}
-          />
+            role="dialog"
+            aria-modal="true"
+            aria-label="Mobile navigation"
+            className="fixed inset-0 z-50 lg:hidden flex"
+          >
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18 }}
+              className="fixed inset-0 bg-black/80 backdrop-blur-sm"
+              onClick={() => setIsMobileNavOpen(false)}
+            />
 
-          {/* Drawer Panel */}
-          <div className="relative w-72 max-w-[85vw] h-full bg-[#0B0D0C] border-r border-[#1B241F] shadow-2xl flex flex-col z-10">
-            <div className="p-4 border-b border-[#1B241F] flex items-center justify-between">
-              <span className="font-bold text-sm text-zinc-100">Zyvan Docs</span>
-              <button
-                type="button"
-                onClick={() => setIsMobileNavOpen(false)}
-                className="text-zinc-400 hover:text-white p-1"
-                aria-label="Close menu"
-              >
-                ✕
-              </button>
-            </div>
-            <div className="flex-1 overflow-y-auto">
-              <DocsSidebar
-                groups={groups}
-                onItemClick={() => setIsMobileNavOpen(false)}
-              />
-            </div>
+            <motion.div
+              initial={{ x: '-100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '-100%' }}
+              transition={{ type: 'spring', stiffness: 360, damping: 36 }}
+              className="relative w-76 max-w-[85vw] h-full bg-[#0B0D0C] border-r border-[#1B241F] shadow-2xl flex flex-col z-10"
+            >
+              <div className="p-4 border-b border-[#1B241F] flex items-center justify-between">
+                <span className="font-bold text-sm text-zinc-100">Zyvan Docs</span>
+                <button
+                  type="button"
+                  onClick={() => setIsMobileNavOpen(false)}
+                  className="text-zinc-400 hover:text-white p-1"
+                  aria-label="Close menu"
+                >
+                  ✕
+                </button>
+              </div>
+              <div className="flex-1 overflow-y-auto">
+                <DocsSidebar
+                  groups={groups}
+                  onItemClick={() => setIsMobileNavOpen(false)}
+                />
+              </div>
+            </motion.div>
           </div>
-        </div>
-      )}
+        )}
+      </AnimatePresence>
 
-      {/* Search Command Palette Modal */}
+      {/* Global Command Palette Search Modal */}
       <DocsSearch
         isOpen={isSearchOpen}
         onClose={() => setIsSearchOpen(false)}
