@@ -119,8 +119,10 @@ export function highlightCodeLine(
   return parts.length > 0 ? parts : line;
 }
 
-export function renderHighlightedCode(code: string, language = 'text'): React.ReactNode {
-  const lines = code.trimEnd().split('\n');
+export function renderHighlightedCode(code: string | undefined | null, language = 'text'): React.ReactNode {
+  const safeCode = typeof code === 'string' ? code : '';
+  if (!safeCode) return '';
+  const lines = safeCode.trimEnd().split('\n');
   return lines.map((line, i) =>
     React.createElement(
       React.Fragment,
