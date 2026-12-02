@@ -1,0 +1,57 @@
+---
+title: "Architecture"
+description: "End-to-end distributed architecture of Zyvan: Ingestion Plane, PostgreSQL transactional outbox, RabbitMQ DLX delay engine, and Worker fleet."
+category: "UNDER THE HOOD"
+order: 1
+readTime: "6 min"
+---
+
+Zyvan decouples fast HTTP event ingestion from slow, unpredictable downstream webhook receivers using a transactional outbox and RabbitMQ delay queues.
+
+---
+
+## High-Level System Topology
+
+```mermaid
+graph TD
+    App[Client Application] -->|POST /v1/events| API[Ingestion Gateway]
+    API --> Auth[Bearer Key & Scope Check]
+    Auth --> Valid[Zod Validation & Idempotency]
+    Valid -->|Atomic Outbox Commit| DB[(PostgreSQL 16 + Prisma)]
+    Valid -->|Publish Job| Broker[(RabbitMQ Exchange)]
+    Broker --> Worker[Stateless Delivery Workers]
+    Worker -->|DNS Pin + SSRF Check| Guard[SSRF Guard]
+    Guard -->|HMAC-SHA256 POST| Dest[Customer Endpoints]
+    Worker -.->|429 / 5xx Retry| Delay[RabbitMQ TTL + DLX Queues]
+    Delay -.->|TTL Expired| Broker
+```
+
+---
+
+## Plane Responsibilities
+
+| Subsystem | Stack | Responsibility | Target SLA |
+| :--- | :--- | :--- | :--- |
+| **Ingestion Plane** | Node.js, TypeScript, Fastify | Validates auth, enforces tenant rate limits, commits event + outbox + 24h idempotency index. | `< 25ms` P95 |
+| **System of Record** | PostgreSQL 16 (Prisma) | Stores projects, tenants, AES-256-GCM encrypted secrets, immutable events, deliveries, and attempts. | Acid Durable |
+| **Message Broker** | RabbitMQ (Direct + TTL/DLX) | Coordinates worker delivery jobs and scheduled retry tiers with zero database polling. | Constant-time |
+| **Delivery Plane** | Stateless Worker Fleet | Enforces per-tenant semaphores, pins resolved public IPs, signs payloads, and executes bounded HTTP calls. | Horizontal scale |
+
+---
+
+## Core Relational Entities
+
+```mermaid
+erDiagram
+    PROJECT ||--o{ API_KEY : has
+    PROJECT ||--o{ TENANT : contains
+    PROJECT ||--o{ EVENT : owns
+    TENANT ||--o{ DESTINATION : registers
+    EVENT ||--o{ DELIVERY : fans_out
+    DESTINATION ||--o{ DELIVERY : receives
+    DELIVERY ||--o{ ATTEMPT : logs
+```
+
+- **Events** map `1 -> N` to **Deliveries** (one per matching active destination) and `1 -> M` to immutable **Attempts**.
+- **Outbox Messages** guarantee zero lost events even if the RabbitMQ broker blips during ingestion.
+- **Per-Tenant Leases** keep noisy customers isolated from starving healthy workspaces.

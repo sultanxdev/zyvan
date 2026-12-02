@@ -1,0 +1,30 @@
+---
+title: "Timeouts & Breakers"
+description: "Strict HTTP connection timeouts, response size limits, and automatic endpoint circuit breaking."
+category: "SECURITY & RELIABILITY"
+order: 4
+readTime: "3 min"
+---
+
+To protect delivery worker capacity from slowloris tar-pits and misbehaving downstream endpoints, Zyvan enforces strict network timeouts and per-destination circuit breakers.
+
+---
+
+## 1. Request Timeouts
+
+- **Connect Timeout**: `3,000ms` (3 seconds) for TCP + TLS handshake.
+- **Read Timeout**: `10,000ms` (10 seconds) for the destination to return response headers/first byte.
+- **Total Request Cap**: `15,000ms` (15 seconds) hard ceiling per attempt.
+
+<Callout type="warning" title="Acknowledge Fast">
+  Verify the signature, enqueue downstream work asynchronously in your own queue, and return `200 OK` or `202 Accepted` in under **500ms**. Never perform heavy database migrations or video processing inline inside a webhook handler.
+</Callout>
+
+---
+
+## 2. Automatic Circuit Breaking
+
+If a destination fails continuously across **50 consecutive deliveries** (`5xx` or timeouts), Zyvan trips its circuit breaker to `DEGRADED`:
+- Halts new dispatches to that endpoint during a **5-minute cool-down** window.
+- Sends a single probe request after cool-down expires.
+- Restores the destination to `ACTIVE` automatically when the probe succeeds with `200 OK`.

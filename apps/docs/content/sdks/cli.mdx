@@ -1,0 +1,90 @@
+---
+title: "Zyvan CLI"
+description: "Authenticate local profiles, trigger test events, triage DLQ deliveries, and forward sandbox webhooks to localhost."
+category: "SDK & CLI"
+order: 2
+readTime: "4 min"
+---
+
+`@zyvan/cli` is Zyvan's zero-dependency CLI companion for saving API credentials, publishing test events, managing Dead-Letter Queue items, and streaming live webhooks directly to localhost.
+
+---
+
+## Installation
+
+<CodeTabs
+  tabs={[
+    {
+      label: "Workspace CLI",
+      language: "bash",
+      code: "pnpm --filter @zyvan/cli exec zyvan --help"
+    },
+    {
+      label: "pnpm Global",
+      language: "bash",
+      code: "pnpm add -g @zyvan/cli"
+    },
+    {
+      label: "npm Global",
+      language: "bash",
+      code: "npm install -g @zyvan/cli"
+    }
+  ]}
+/>
+
+---
+
+## 1. Authenticate Profile (`login`)
+
+Save your API key, gateway base URL, and default project ID to `~/.zyvan/config.json` (`0600` permissions):
+
+```bash
+zyvan login \
+  --api-key "zyvan_live_99f2e718b..." \
+  --base-url "http://localhost:4000" \
+  --project "prj_live_01H8X92M4Q"
+```
+
+---
+
+## 2. Trigger an Event (`trigger`)
+
+Emit a test event immediately. If `--idempotency-key` is omitted, the CLI auto-generates a `cli_<uuid>` deduplication key:
+
+```bash
+zyvan trigger invoice.paid \
+  --tenant cust_acme_corp \
+  --data '{"invoiceId":"inv_10284","amount":4900,"currency":"USD"}'
+```
+
+| Flag | Required | Description |
+| :--- | :--- | :--- |
+| `--data` | Optional | Valid JSON payload string (defaults to `{}`). |
+| `--tenant` | Optional | Customer `externalId` sent as `tenant_id`. |
+| `--idempotency-key` | Optional | Explicit deduplication key. |
+
+---
+
+## 3. Triage Dead-Letter Queue (`dlq list` & `dlq replay`)
+
+```bash
+# List open dead-letter deliveries
+zyvan dlq list --status open
+
+# Replay a single dead-lettered delivery safely
+zyvan dlq replay del_01H8X92M4Q892
+```
+
+---
+
+## 4. Forward Live Webhooks to Localhost (`listen`)
+
+`zyvan listen` provisions an ephemeral sandbox receiver via `POST /v1/sandbox/inboxes`, prints your live webhook URL, polls captured deliveries, and forwards every payload (preserving original headers and signatures) straight to your local handler:
+
+```bash
+zyvan listen --forward-to http://localhost:3005/api/webhooks --interval-ms 1500
+```
+
+<Callout type="tip" title="Zero Tunnel Setup Required">
+  Because `zyvan listen` uses `/v1/sandbox/inboxes`, it works cleanly behind corporate firewalls and inside CI runners without ngrok.
+</Callout>

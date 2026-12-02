@@ -1,0 +1,43 @@
+---
+title: "Dead-Letter Queue"
+description: "How exhausted deliveries enter the Dead-Letter Queue (DLQ), preserve full forensic attempt logs, and support atomic replay."
+category: "SECURITY & RELIABILITY"
+order: 3
+readTime: "4 min"
+---
+
+When a destination fails persistently (for example, due to an expired certificate, DNS failure, or multi-hour crash) and exhausts `max_attempts`, Zyvan quarantines the delivery in the **Dead-Letter Queue (DLQ)**.
+
+---
+
+## Transition Flow
+
+```mermaid
+graph TD
+    A[Delivery PENDING] --> B[Attempts 1..5 Fail]
+    B --> C["DEAD_LETTER<br/>(Forensic Attempt Logs Preserved)"]
+    C --> D["Operator Fixes Downstream Endpoint"]
+    D --> E["Atomic Single or Bulk Replay"]
+    E --> F["Attempt 6: 200 OK (DELIVERED)"]
+```
+
+---
+
+## Forensic Payload & Audit Guarantees
+
+Every DLQ record retains:
+- `delivery_id`, `event_id`, and `destination_id`
+- `last_status_code` and `failure_reason` (`MAX_ATTEMPTS_EXCEEDED`)
+- Complete chronological `attempts[]` array (`attempt_number`, `status_code`, `latency_ms`, `error_message`, truncated `response_body`)
+
+<Callout type="tip" title="Zero-Overwrite Replay">
+  Replaying a dead-letter delivery never deletes historical failed attempts. New replay attempts append cleanly to the delivery's execution timeline.
+</Callout>
+
+---
+
+## Recovery Options
+
+- **Dashboard Console**: Filter open DLQ items by destination and click **Replay** or **Replay Bulk**.
+- **REST API**: See [Dead-Letter Queue API](/api/dlq) (`POST /v1/dead-letters/:id/replay` and `/replay-bulk`).
+- **CLI**: Run `zyvan dlq list --status open` and `zyvan dlq replay <delivery_id>`. See [Zyvan CLI](/sdks/cli) or the [DLQ Recovery](/guides/dlq-recovery) guide.
