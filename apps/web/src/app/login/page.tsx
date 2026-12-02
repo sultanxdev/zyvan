@@ -17,6 +17,15 @@ export default function LoginPage() {
   const { loginWithEmail, loginWithGoogle, loginWithGitHub, loginWithDemo } = useAuth();
   const router = useRouter();
 
+  const getPostLoginTarget = (): string => {
+    if (typeof window === 'undefined') return '/dashboard';
+    const redirectParam = new URLSearchParams(window.location.search).get('redirect');
+    if (redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//')) {
+      return redirectParam;
+    }
+    return '/dashboard';
+  };
+
   const handleEmailSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email || !password) {
@@ -27,7 +36,7 @@ export default function LoginPage() {
     setLoadingAction('email');
     try {
       await loginWithEmail(email, password);
-      router.push('/dashboard');
+      router.push(getPostLoginTarget());
     } catch (err: any) {
       setError(err?.message || 'Failed to sign in. Please check your credentials.');
     } finally {
@@ -64,7 +73,7 @@ export default function LoginPage() {
     setLoadingAction('demo');
     try {
       await loginWithDemo();
-      router.push('/dashboard');
+      router.push(getPostLoginTarget());
     } catch (err: any) {
       setError(err?.message || 'Demo login failed. Ensure the API and database are running.');
     } finally {

@@ -85,19 +85,19 @@ export default function WebhookInboxPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#050606] text-zinc-100 font-sans py-10 px-4 sm:px-8">
+    <div className="min-h-screen bg-[var(--t-bg)] text-[var(--t-text)] font-sans py-10 px-4 sm:px-8">
       <div className="max-w-5xl mx-auto space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#1B241F] pb-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--t-border)] pb-5">
           <div className="space-y-1">
-            <Link href="/" className="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-[#22C55E] transition-colors">
+            <Link href="/" className="inline-flex items-center gap-1.5 text-xs text-[var(--t-muted)] hover:text-[var(--t-green)] transition-colors">
               <ArrowLeft className="w-3.5 h-3.5" /> Back to Docs Home
             </Link>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-white flex items-center gap-2.5">
-              <Server className="w-6 h-6 text-[#22C55E]" />
+            <h1 className="text-2xl sm:text-3xl font-bold text-[var(--t-heading)] flex items-center gap-2.5">
+              <Server className="w-6 h-6 text-[var(--t-green)]" />
               Webhook Sandbox Inbox
             </h1>
-            <p className="text-sm text-zinc-400">
-              Spin up an ephemeral HTTP test endpoint, simulate <code className="font-mono text-[#22C55E]">200/404/500</code> responses, and inspect HMAC headers live.
+            <p className="text-sm text-[var(--t-muted)]">
+              Spin up an ephemeral HTTP test endpoint, simulate <code className="font-mono text-[var(--t-green)]">200/404/500</code> responses, and inspect HMAC headers live.
             </p>
           </div>
 

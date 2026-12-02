@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useId, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { AlignLeft, Copy, Check, FileText } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import clsx from 'clsx';
@@ -27,7 +27,6 @@ interface TableOfContentsProps {
 export function TableOfContents({ toc, slug }: TableOfContentsProps) {
   const [activeId, setActiveId] = useState<string>(toc[0]?.id || '');
   const [copiedLink, setCopiedLink] = useState(false);
-  const tocBarId = useId();
 
   useEffect(() => {
     if (toc.length === 0) return;
@@ -85,16 +84,16 @@ export function TableOfContents({ toc, slug }: TableOfContentsProps) {
   return (
     <aside
       aria-label="Table of contents"
-      className="hidden xl:block w-64 shrink-0 py-8 pl-6 border-l border-[#1B241F] font-sans text-xs select-none"
+      className="hidden xl:block w-56 shrink-0 py-8 pl-4 font-sans text-[13px] select-none"
     >
       <div className="sticky top-24 space-y-6">
         <div>
-          <div className="flex items-center gap-2 text-zinc-200 font-semibold mb-3">
-            <AlignLeft className="w-3.5 h-3.5 text-[#22C55E]" aria-hidden="true" />
-            <span className="uppercase tracking-wider text-[11px] font-mono">On this page</span>
+          <div className="flex items-center gap-2 text-[var(--t-heading)] font-medium mb-3">
+            <AlignLeft className="w-3.5 h-3.5 text-[var(--t-muted)]" aria-hidden="true" />
+            <span>On this page</span>
           </div>
 
-          <nav className="relative space-y-1 border-l border-[#141A17]">
+          <nav className="space-y-1.5">
             {toc.map((item) => {
               const isActive = activeId === item.id;
               return (
@@ -103,20 +102,13 @@ export function TableOfContents({ toc, slug }: TableOfContentsProps) {
                   href={`#${item.id}`}
                   onClick={(e) => scrollToHeading(e, item.id)}
                   className={clsx(
-                    'relative block py-1 text-xs transition-colors truncate',
-                    item.level === 3 ? 'pl-5' : 'pl-3',
+                    'block py-0.5 transition-colors truncate',
+                    item.level === 3 ? 'pl-4 text-xs' : 'pl-0 text-[13px]',
                     isActive
-                      ? 'text-[#22C55E] font-medium'
-                      : 'text-zinc-500 hover:text-zinc-300'
+                      ? 'text-[var(--t-green)] font-medium'
+                      : 'text-[var(--t-muted)] hover:text-[var(--t-text)]'
                   )}
                 >
-                  {isActive && (
-                    <motion.span
-                      layoutId={`tocActiveBar-${tocBarId}`}
-                      transition={{ type: 'spring', stiffness: 460, damping: 35 }}
-                      className="absolute left-[-1px] top-1 bottom-1 w-[2px] bg-[#22C55E] rounded-full"
-                    />
-                  )}
                   {item.title}
                 </a>
               );
@@ -124,11 +116,11 @@ export function TableOfContents({ toc, slug }: TableOfContentsProps) {
           </nav>
         </div>
 
-        <div className="border-t border-[#141A17] pt-4 space-y-2.5 text-xs">
+        <div className="border-t border-[var(--t-border)] pt-4 space-y-2.5 text-xs">
           <button
             type="button"
             onClick={handleCopyLink}
-            className="flex items-center gap-2 text-zinc-500 hover:text-zinc-200 transition-colors w-full text-left cursor-pointer"
+            className="flex items-center gap-2 text-[var(--t-muted)] hover:text-[var(--t-text)] transition-colors w-full text-left cursor-pointer"
           >
             <AnimatePresence mode="wait" initial={false}>
               {copiedLink ? (
@@ -137,7 +129,7 @@ export function TableOfContents({ toc, slug }: TableOfContentsProps) {
                   initial={{ opacity: 0, scale: 0.85 }}
                   animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0, scale: 0.85 }}
-                  className="flex items-center gap-1.5 text-[#22C55E]"
+                  className="flex items-center gap-1.5 text-[var(--t-green)]"
                 >
                   <Check className="w-3.5 h-3.5" />
                   <span>Link copied</span>
@@ -155,21 +147,23 @@ export function TableOfContents({ toc, slug }: TableOfContentsProps) {
             href={`${DOCS_BASE_PATH}/llms.txt`}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-1.5 text-zinc-500 hover:text-[#22C55E] transition-colors"
+            className="flex items-center gap-1.5 text-[var(--t-muted)] hover:text-[var(--t-green)] transition-colors"
           >
             <FileText className="w-3.5 h-3.5" />
             <span>AI Index (llms.txt)</span>
           </a>
 
-          <a
-            href={githubEditUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center gap-1.5 text-zinc-500 hover:text-zinc-200 transition-colors"
-          >
-            <GithubIcon className="w-3.5 h-3.5" />
-            <span>Edit on GitHub</span>
-          </a>
+          {slug && (
+            <a
+              href={githubEditUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center gap-1.5 text-[var(--t-muted)] hover:text-[var(--t-text)] transition-colors"
+            >
+              <GithubIcon className="w-3.5 h-3.5" />
+              <span>Edit on GitHub</span>
+            </a>
+          )}
         </div>
       </div>
     </aside>

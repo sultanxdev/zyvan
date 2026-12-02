@@ -1,12 +1,22 @@
 'use client';
 
-import React, { useState } from 'react';
+import React from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { motion } from 'motion/react';
-import { Search, ExternalLink, Menu, X, Sparkles, Check } from 'lucide-react';
+import {
+  Search,
+  Sparkles,
+  Sun,
+  Moon,
+  PanelLeft,
+  Menu,
+  X,
+  ChevronDown,
+} from 'lucide-react';
 import { DOCS_BASE_PATH, DOCS_LINKS } from '@/lib/constants';
 import { DOC_SECTIONS, detectSectionFromPathname } from '@/lib/navigation';
+import { useDocsAuth } from '@/lib/docs-auth-context';
 
 function GithubIcon({ className = 'w-4 h-4' }: { className?: string }) {
   return (
@@ -22,149 +32,197 @@ function GithubIcon({ className = 'w-4 h-4' }: { className?: string }) {
 
 interface DocsHeaderProps {
   onOpenSearch: () => void;
+  onOpenAskAi: () => void;
   onToggleMobileNav: () => void;
   isMobileNavOpen: boolean;
+  onToggleSidebar: () => void;
+  isSidebarCollapsed: boolean;
+  theme: 'dark' | 'light';
+  onToggleTheme: () => void;
 }
 
 export function DocsHeader({
   onOpenSearch,
+  onOpenAskAi,
   onToggleMobileNav,
   isMobileNavOpen,
+  onToggleSidebar,
+  isSidebarCollapsed,
+  theme,
+  onToggleTheme,
 }: DocsHeaderProps) {
   const pathname = usePathname() || '/';
   const activeSection = detectSectionFromPathname(pathname);
-  const [copiedLlms, setCopiedLlms] = useState(false);
-
-  const copyLlmsUrl = async () => {
-    try {
-      const origin = typeof window !== 'undefined' ? window.location.origin : '';
-      await navigator.clipboard.writeText(`${origin}${DOCS_BASE_PATH}/llms-full.txt`);
-      setCopiedLlms(true);
-      setTimeout(() => setCopiedLlms(false), 1800);
-    } catch {
-      // Ignore clipboard failures in restricted browsers
-    }
-  };
+  const { isAuthenticated, user, projects, activeProject, setActiveProject } = useDocsAuth();
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-[#1B241F] bg-[#050606]/85 backdrop-blur-xl font-sans">
-      <div className="mx-auto flex h-14 max-w-[1480px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-8">
-        {/* Left: Mobile drawer button + Brand */}
-        <div className="flex items-center gap-3 shrink-0">
-          <button
-            type="button"
-            onClick={onToggleMobileNav}
-            aria-label="Toggle navigation menu"
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#1B241F] bg-[#0B0D0C] text-zinc-400 hover:text-white lg:hidden focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#22C55E]"
-          >
-            {isMobileNavOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
-          </button>
+    <header className="sticky top-0 z-40 w-full border-b border-[var(--t-border)] bg-[var(--t-bg)]/90 backdrop-blur-md font-sans">
+      <div className="mx-auto flex h-14 max-w-[1440px] items-center justify-between gap-3 px-4 sm:px-6">
+        {/* Left: Mobile toggle + Logo + Trigger.dev Underline Tabs */}
+        <div className="flex items-center gap-5 min-w-0">
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={onToggleMobileNav}
+              aria-label="Toggle navigation menu"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--t-border)] bg-[var(--t-surface)] text-[var(--t-muted)] hover:text-[var(--t-text)] lg:hidden cursor-pointer"
+            >
+              {isMobileNavOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            </button>
 
-          <Link href="/" className="flex items-center gap-2.5 group">
-            <div className="relative h-7 w-7 overflow-hidden rounded-lg border border-[#22C55E]/30 bg-black shadow-[0_0_12px_rgba(34,197,94,0.2)] group-hover:border-[#22C55E] transition-colors shrink-0">
-              <img
-                src={`${DOCS_BASE_PATH}/logo.png`}
-                alt="Zyvan Docs logo"
-                className="h-full w-full object-cover"
-              />
-            </div>
-            <div className="flex items-baseline gap-1.5">
-              <span className="font-bold text-sm text-white tracking-tight lowercase">
+            <Link href="/" className="flex items-center gap-2.5 group shrink-0">
+              <div className="h-6 w-6 overflow-hidden rounded-md border border-[var(--t-border)] bg-black shrink-0">
+                <img
+                  src={`${DOCS_BASE_PATH}/logo.png`}
+                  alt="Zyvan logo"
+                  className="h-full w-full object-cover"
+                />
+              </div>
+              <span className="font-bold text-[15px] text-[var(--t-heading)] tracking-tight lowercase">
                 zyvan
               </span>
-              <span className="font-semibold text-[#22C55E] text-xs">
-                docs
-              </span>
-              <span className="hidden sm:inline-flex font-mono rounded bg-[#101412] border border-[#1B241F] px-1.5 py-0.5 text-[10px] text-zinc-400 ml-1">
-                v1.0
-              </span>
-            </div>
-          </Link>
+            </Link>
+          </div>
+
+          <nav
+            aria-label="Documentation sections"
+            className="hidden lg:flex items-center gap-5 h-14"
+          >
+            {DOC_SECTIONS.map((section) => {
+              const isActive = activeSection === section.key;
+              return (
+                <Link
+                  key={section.key}
+                  href={section.href}
+                  className={`relative flex items-center h-full text-[13px] font-medium transition-colors whitespace-nowrap ${
+                    isActive
+                      ? 'text-[var(--t-green)]'
+                      : 'text-[var(--t-muted)] hover:text-[var(--t-text)]'
+                  }`}
+                >
+                  <span>{section.label}</span>
+                  {isActive && (
+                    <motion.span
+                      layoutId="triggerHeaderTabLine"
+                      transition={{ type: 'spring', stiffness: 460, damping: 36 }}
+                      className="absolute bottom-0 left-0 right-0 h-[2px] bg-[var(--t-green)] rounded-full"
+                    />
+                  )}
+                </Link>
+              );
+            })}
+          </nav>
         </div>
 
-        {/* Center: Trigger.dev-style Section Switcher Tabs */}
-        <nav
-          aria-label="Documentation sections"
-          className="hidden md:flex items-center gap-1 rounded-lg border border-[#1B241F]/80 bg-[#0B0D0C]/70 p-1"
-        >
-          {DOC_SECTIONS.map((section) => {
-            const isActive = pathname !== '/' && activeSection === section.key;
-            return (
-              <Link
-                key={section.key}
-                href={section.href}
-                className={`relative px-3 py-1 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
-                  isActive
-                    ? 'text-white font-semibold'
-                    : 'text-zinc-400 hover:text-zinc-100'
-                }`}
-              >
-                {isActive && (
-                  <motion.span
-                    layoutId="headerSectionPill"
-                    transition={{ type: 'spring', stiffness: 460, damping: 36 }}
-                    className="absolute inset-0 rounded-md bg-[#111513] border border-[#22C55E]/35 shadow-[0_0_12px_rgba(34,197,94,0.1)]"
-                  />
-                )}
-                <span className="relative z-10">{section.label}</span>
-              </Link>
-            );
-          })}
-        </nav>
-
-        {/* Right: Search (⌘K), llms.txt Quick Copy, GitHub, Console */}
+        {/* Center/Right: Search bar + Ask AI + Main Account Connection + Utility icons */}
         <div className="flex items-center gap-2 shrink-0">
+          {/* Trigger.dev Wide Search Pill */}
           <button
             type="button"
             onClick={onOpenSearch}
-            aria-label="Search documentation (Press Cmd+K)"
-            className="flex items-center gap-2.5 rounded-lg border border-[#1B241F] bg-[#0B0D0C] px-2.5 py-1.5 text-xs text-zinc-400 hover:border-[#22C55E]/40 hover:text-zinc-200 transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-[#22C55E] cursor-pointer"
+            aria-label="Search documentation (Ctrl+K)"
+            className="flex items-center justify-between gap-2 w-9 sm:w-48 xl:w-64 h-8 rounded-lg border border-[var(--t-border)] bg-[var(--t-surface)] px-2.5 text-xs text-[var(--t-muted)] hover:border-[var(--t-active-border)] hover:text-[var(--t-text)] transition-colors cursor-pointer"
           >
-            <Search className="w-3.5 h-3.5 text-zinc-500" />
-            <span className="hidden lg:inline">Search docs...</span>
-            <kbd className="hidden sm:inline-flex items-center gap-0.5 rounded border border-[#1B241F] bg-[#111513] px-1.5 py-0.5 text-[10px] font-mono text-zinc-400">
-              <span>⌘</span>K
+            <span className="flex items-center gap-2 min-w-0">
+              <Search className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden sm:inline truncate">Search</span>
+            </span>
+            <kbd className="hidden sm:inline-flex items-center gap-0.5 rounded border border-[var(--t-border)] bg-[var(--t-bg)] px-1.5 py-0.5 text-[10px] font-mono text-[var(--t-muted)]">
+              Ctrl K
             </kbd>
           </button>
 
+          {/* Ask AI Button */}
           <button
             type="button"
-            onClick={copyLlmsUrl}
-            title="Copy llms-full.txt URL for Cursor / Claude / AI tools"
-            className="hidden xl:inline-flex items-center gap-1.5 rounded-lg border border-[#1B241F] bg-[#0B0D0C] px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:border-[#22C55E]/40 hover:text-[#22C55E] transition-colors cursor-pointer"
+            onClick={onOpenAskAi}
+            className="hidden sm:inline-flex items-center gap-1.5 h-8 rounded-lg border border-[var(--t-border)] bg-[var(--t-surface)] px-2.5 text-xs font-medium text-[var(--t-text)] hover:border-[var(--t-active-border)] hover:bg-[var(--t-elevated)] transition-colors cursor-pointer"
           >
-            {copiedLlms ? (
-              <>
-                <Check className="w-3.5 h-3.5 text-[#22C55E]" />
-                <span className="text-[#22C55E] font-mono text-[11px]">llms-full.txt copied</span>
-              </>
-            ) : (
-              <>
-                <Sparkles className="w-3.5 h-3.5 text-[#22C55E]" />
-                <span className="font-mono text-[11px]">llms.txt</span>
-              </>
-            )}
+            <Sparkles className="w-3.5 h-3.5 text-[var(--t-green)]" />
+            <span>Ask AI</span>
           </button>
 
+          {/* Main Account Connection Slot */}
+          {isAuthenticated && user ? (
+            <div className="flex items-center gap-1.5">
+              {projects.length > 0 && activeProject && (
+                <div className="hidden xl:flex items-center gap-1 h-8 rounded-lg border border-[var(--t-border)] bg-[var(--t-surface)] px-2 text-xs">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--t-green)] shrink-0" />
+                  <select
+                    aria-label="Active Zyvan Project"
+                    value={activeProject.id}
+                    onChange={(e) => setActiveProject(e.target.value)}
+                    className="bg-transparent text-xs font-medium text-[var(--t-text)] focus:outline-none cursor-pointer pr-1 max-w-[130px] truncate"
+                  >
+                    {projects.map((p) => (
+                      <option key={p.id} value={p.id} className="bg-[#14171A] text-white">
+                        {p.name}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown className="w-3 h-3 text-[var(--t-muted)] pointer-events-none" />
+                </div>
+              )}
+
+              <a
+                href={DOCS_LINKS.dashboard}
+                title={`Connected as ${user.email}`}
+                className="inline-flex items-center gap-1.5 h-8 rounded-lg px-2.5 text-xs font-medium text-[var(--t-text)] hover:bg-[var(--t-surface)] transition-colors"
+              >
+                <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[var(--t-active-bg)] border border-[var(--t-active-border)] text-[10px] font-bold text-[var(--t-green)]">
+                  {(user.name || user.email || 'U').charAt(0).toUpperCase()}
+                </span>
+                <span className="hidden md:inline">Dashboard</span>
+              </a>
+            </div>
+          ) : (
+            <div className="flex items-center gap-1">
+              <a
+                href={DOCS_LINKS.login}
+                className="hidden md:inline-flex items-center h-8 rounded-lg px-2.5 text-xs font-medium text-[var(--t-muted)] hover:text-[var(--t-text)] transition-colors"
+              >
+                Sign in
+              </a>
+              <a
+                href={DOCS_LINKS.dashboard}
+                className="hidden sm:inline-flex items-center h-8 rounded-lg px-2.5 text-xs font-medium text-[var(--t-text)] hover:text-[var(--t-green)] transition-colors"
+              >
+                Dashboard
+              </a>
+            </div>
+          )}
+
+          {/* GitHub */}
           <a
             href={DOCS_LINKS.github}
             target="_blank"
             rel="noopener noreferrer"
             aria-label="Zyvan GitHub repository"
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-[#1B241F] bg-[#0B0D0C] text-zinc-400 hover:text-zinc-100 hover:border-[#22C55E]/30 transition-colors"
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--t-muted)] hover:text-[var(--t-text)] hover:bg-[var(--t-surface)] transition-colors"
           >
             <GithubIcon className="w-4 h-4" />
           </a>
 
-          <a
-            href={DOCS_LINKS.dashboard}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="hidden sm:inline-flex items-center gap-1.5 rounded-lg border border-[#22C55E]/30 bg-[#22C55E]/10 px-3 py-1.5 text-xs font-semibold text-[#22C55E] hover:bg-[#22C55E] hover:text-black transition-all"
+          {/* Theme Switcher */}
+          <button
+            type="button"
+            onClick={onToggleTheme}
+            aria-label={`Switch to ${theme === 'dark' ? 'light' : 'dark'} theme`}
+            className="flex h-8 w-8 items-center justify-center rounded-lg text-[var(--t-muted)] hover:text-[var(--t-text)] hover:bg-[var(--t-surface)] transition-colors cursor-pointer"
           >
-            <span>Console</span>
-            <ExternalLink className="w-3 h-3" />
-          </a>
+            {theme === 'dark' ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
+          </button>
+
+          {/* Desktop Sidebar Collapse Toggle (matches Trigger.dev rightmost icon) */}
+          <button
+            type="button"
+            onClick={onToggleSidebar}
+            aria-label={isSidebarCollapsed ? 'Show sidebar' : 'Hide sidebar'}
+            title={isSidebarCollapsed ? 'Show sidebar' : 'Hide sidebar'}
+            className="hidden lg:flex h-8 w-8 items-center justify-center rounded-lg text-[var(--t-muted)] hover:text-[var(--t-text)] hover:bg-[var(--t-surface)] transition-colors cursor-pointer"
+          >
+            <PanelLeft className="w-4 h-4" />
+          </button>
         </div>
       </div>
     </header>

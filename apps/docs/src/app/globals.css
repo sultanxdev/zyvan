@@ -1,65 +1,79 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-background: var(--zyvan-bg);
-  --color-foreground: var(--zyvan-text);
-  --color-surface: var(--zyvan-surface);
-  --color-surface-elevated: var(--zyvan-surface-elevated);
-  --color-border: var(--zyvan-border);
-  --color-primary: var(--zyvan-green);
-  --color-muted: var(--zyvan-muted);
-  --color-code: var(--zyvan-code-bg);
+  --color-background: var(--t-bg);
+  --color-foreground: var(--t-text);
+  --color-surface: var(--t-surface);
+  --color-surface-elevated: var(--t-elevated);
+  --color-border: var(--t-border);
+  --color-primary: var(--t-green);
+  --color-muted: var(--t-muted);
+  --color-code: var(--t-code-bg);
 
-  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   --font-sans: var(--font-inter), 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-inter: var(--font-inter), 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
 
-:root {
-  /* Zyvan / Trigger-inspired Dark + Emerald Palette */
-  --zyvan-bg: #050606;
-  --zyvan-surface: #0B0D0C;
-  --zyvan-surface-elevated: #111513;
-  --zyvan-border: #1B241F;
-  --zyvan-border-subtle: rgba(255, 255, 255, 0.08);
+:root,
+html.dark {
+  color-scheme: dark;
+  --t-bg: #0E1012;
+  --t-surface: #14171A;
+  --t-elevated: #1A1E23;
+  --t-border: #23282E;
+  --t-border-subtle: rgba(255, 255, 255, 0.06);
 
-  --zyvan-green: #22C55E;
-  --zyvan-green-hover: #16A34A;
-  --zyvan-green-muted: rgba(34, 197, 94, 0.14);
-  --zyvan-green-glow: rgba(34, 197, 94, 0.25);
+  --t-green: #4ADE80;
+  --t-green-solid: #22C55E;
+  --t-green-hover: #16A34A;
+  --t-active-bg: #152419;
+  --t-active-border: rgba(74, 222, 128, 0.28);
 
-  --zyvan-text: #F4F4F5;
-  --zyvan-muted: #A1A1AA;
-  --zyvan-muted-dark: #71717A;
+  --t-text: #F3F4F6;
+  --t-heading: #FFFFFF;
+  --t-muted: #9CA3AF;
+  --t-muted-dim: #6B7280;
 
-  --zyvan-code-bg: #080A09;
-  --zyvan-code-border: #161E1A;
+  --t-code-bg: #111417;
+  --t-code-border: #23282E;
+}
 
-  --zyvan-error: #EF4444;
-  --zyvan-error-muted: rgba(239, 68, 68, 0.15);
+html.light {
+  color-scheme: light;
+  --t-bg: #FFFFFF;
+  --t-surface: #F8FAFC;
+  --t-elevated: #F1F5F9;
+  --t-border: #E2E8F0;
+  --t-border-subtle: rgba(15, 23, 42, 0.06);
 
-  --zyvan-warning: #F59E0B;
-  --zyvan-warning-muted: rgba(245, 158, 11, 0.15);
+  --t-green: #16A34A;
+  --t-green-solid: #16A34A;
+  --t-green-hover: #15803D;
+  --t-active-bg: #DCFCE7;
+  --t-active-border: rgba(22, 163, 74, 0.28);
 
-  --radius-sm: 0.375rem;
-  --radius-md: 0.5rem;
-  --radius-lg: 0.75rem;
-  --radius-xl: 1rem;
+  --t-text: #1E293B;
+  --t-heading: #0F172A;
+  --t-muted: #475569;
+  --t-muted-dim: #64748B;
+
+  --t-code-bg: #0F172A;
+  --t-code-border: #1E293B;
 }
 
 * {
-  border-color: var(--zyvan-border);
+  border-color: var(--t-border);
   box-sizing: border-box;
 }
 
 html {
   scroll-behavior: smooth;
-  color-scheme: dark;
 }
 
 body {
-  background-color: var(--zyvan-bg);
-  color: var(--zyvan-text);
+  background-color: var(--t-bg);
+  color: var(--t-text);
   font-family: var(--font-inter), 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -68,14 +82,14 @@ body {
 
 h1, h2, h3, h4, h5, h6 {
   font-family: var(--font-inter), 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  scroll-margin-top: 6rem;
+  color: var(--t-heading);
+  scroll-margin-top: 5.5rem;
 }
 
 h1, h2, h3 {
   letter-spacing: -0.025em;
 }
 
-/* Reduced motion preference */
 @media (prefers-reduced-motion: reduce) {
   *, ::before, ::after {
     animation-duration: 0.01ms !important;
@@ -85,9 +99,6 @@ h1, h2, h3 {
   }
 }
 
-/* Heading spacing rule moved above */
-
-/* Custom dark scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -96,46 +107,11 @@ h1, h2, h3 {
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
+  background: rgba(156, 163, 175, 0.2);
   border-radius: 9999px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(34, 197, 94, 0.45);
-}
-
-/* Subtle background grid + emerald spotlight */
-.bg-grid-pattern {
-  background-size: 32px 32px;
-  background-image:
-    linear-gradient(to right, rgba(27, 36, 31, 0.42) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(27, 36, 31, 0.42) 1px, transparent 1px);
-}
-
-.hero-spotlight {
-  background: radial-gradient(
-    ellipse 70% 50% at 50% 0%,
-    rgba(34, 197, 94, 0.11) 0%,
-    rgba(34, 197, 94, 0.03) 45%,
-    transparent 75%
-  );
-}
-
-/* Green activity line motif: ━━━━━━━━━━●━━━━━━━━━━ */
-.activity-line {
-  position: relative;
-  height: 1px;
-  background: linear-gradient(90deg, transparent 0%, rgba(34, 197, 94, 0.45) 50%, transparent 100%);
-}
-.activity-dot {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  width: 6px;
-  height: 6px;
-  border-radius: 9999px;
-  background: var(--zyvan-green);
-  box-shadow: 0 0 8px var(--zyvan-green);
+  background: rgba(74, 222, 128, 0.45);
 }
 
 /* Syntax highlighter token palette */
@@ -145,5 +121,5 @@ h1, h2, h3 {
 .tok-num { color: #FBBF24; }
 .tok-cm { color: #6B7280; font-style: italic; }
 .tok-type { color: #67E8F9; }
-.tok-prop { color: #E4E4E7; }
-.tok-op { color: #A1A1AA; }
+.tok-prop { color: #E5E7EB; }
+.tok-op { color: #9CA3AF; }

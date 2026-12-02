@@ -81,8 +81,8 @@ export default function RootLayout({
   const searchIndex = getSearchIndex();
 
   return (
-    <html lang="en" className={`dark ${inter.variable} ${jetbrainsMono.variable}`}>
-      <body className="bg-[#050606] text-[#F4F4F5] font-sans antialiased min-h-screen flex flex-col">
+    <html lang="en" className={`dark ${inter.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
+      <body className="bg-[var(--t-bg)] text-[var(--t-text)] font-sans antialiased min-h-screen flex flex-col">
         <a
           href="#main-content"
           className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-50 focus:px-3 focus:py-2 focus:bg-[#22C55E] focus:text-black focus:rounded focus:font-semibold text-xs"

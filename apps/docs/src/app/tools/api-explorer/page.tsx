@@ -103,23 +103,23 @@ export default function ApiExplorerPage() {
   }, [operations, selectedTag, filterText]);
 
   return (
-    <div className="min-h-screen bg-[#050606] text-zinc-100 font-sans py-8 px-4 sm:px-8">
+    <div className="min-h-screen bg-[var(--t-bg)] text-[var(--t-text)] font-sans py-8 px-4 sm:px-8">
       <div className="max-w-6xl mx-auto space-y-8">
         {/* Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#1B241F] pb-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[var(--t-border)] pb-5">
           <div className="space-y-1.5">
             <Link
               href="/"
-              className="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-[#22C55E] transition-colors"
+              className="inline-flex items-center gap-1.5 text-xs text-[var(--t-muted)] hover:text-[var(--t-green)] transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" /> Back to Docs Home
             </Link>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-white flex items-center gap-2.5">
-              <FileCode className="w-6 h-6 text-[#22C55E]" />
+            <h1 className="text-2xl sm:text-3xl font-bold text-[var(--t-heading)] flex items-center gap-2.5">
+              <FileCode className="w-6 h-6 text-[var(--t-green)]" />
               <span>OpenAPI 3.1 &amp; Interactive API Explorer</span>
             </h1>
-            <p className="text-sm text-zinc-400">
-              Browse live route contracts from <code className="font-mono text-[#22C55E]">/openapi.json</code> and test endpoints against your API gateway.
+            <p className="text-sm text-[var(--t-muted)]">
+              Browse live route contracts from <code className="font-mono text-[var(--t-green)]">/openapi.json</code> and test endpoints against your connected Zyvan workspace.
             </p>
           </div>
 

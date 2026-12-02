@@ -1,7 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
-import { DOCS_BASE_PATH } from '@/lib/constants';
+import { DOCS_BASE_PATH, DOCS_LINKS } from '@/lib/constants';
+import { useDocsAuth } from '@/lib/docs-auth-context';
 import {
   Terminal,
   Play,
@@ -136,6 +137,7 @@ const PRESET_ENDPOINTS: PresetEndpoint[] = [
 ];
 
 export function ApiPlayground() {
+  const { isAuthenticated, user, activeProject } = useDocsAuth();
   const [selectedEndpointId, setSelectedEndpointId] = useState<string>('send_event');
   const [customPath, setCustomPath] = useState<string>(PRESET_ENDPOINTS[0].path);
   const [apiKey, setApiKey] = useState<string>('');
@@ -203,6 +205,10 @@ export function ApiPlayground() {
         headers['Authorization'] = `Bearer ${apiKey.trim()}`;
       }
 
+      if (activeProject?.id) {
+        headers['X-Project-Id'] = activeProject.id;
+      }
+
       if (activePreset.method === 'POST' && idempotencyKey.trim()) {
         headers['Idempotency-Key'] = idempotencyKey.trim();
       }
@@ -212,6 +218,7 @@ export function ApiPlayground() {
 
       const res = await fetch(proxyUrl, {
         method: activePreset.method,
+        credentials: 'include',
         headers,
         body: activePreset.method === 'POST' ? bodyText : undefined,
       });
@@ -331,8 +338,20 @@ export function ApiPlayground() {
               <Lock className="w-3 h-3 text-[#22C55E]" />
               API Key
             </label>
-            <span className="text-[10px] text-zinc-500 italic">Ephemeral (In-RAM only)</span>
+            <span className="text-[10px] text-zinc-500 italic">
+              {isAuthenticated && activeProject
+                ? `Connected: ${user?.email} (${activeProject.name})`
+                : 'Optional if signed in'}
+            </span>
           </div>
+          {!isAuthenticated && (
+            <div className="mb-1.5 text-[10px] text-zinc-400">
+              Using your console account?{' '}
+              <a href={DOCS_LINKS.login} className="text-[#22C55E] hover:underline">
+                Sign in to auto-authenticate
+              </a>
+            </div>
+          )}
           <div className="relative">
             <input
               type={showKey ? 'text' : 'password'}

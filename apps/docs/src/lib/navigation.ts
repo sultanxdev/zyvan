@@ -1,4 +1,4 @@
-export type DocSectionKey = 'guides' | 'sdk' | 'api' | 'tools';
+export type DocSectionKey = 'documentation' | 'api' | 'guides' | 'tools';
 
 export interface DocSectionTab {
   key: DocSectionKey;
@@ -9,32 +9,32 @@ export interface DocSectionTab {
 
 export const DOC_SECTIONS: DocSectionTab[] = [
   {
-    key: 'guides',
-    label: 'Guides & Docs',
-    href: '/getting-started/quickstart',
+    key: 'documentation',
+    label: 'Documentation',
+    href: '/',
     groups: [
       'Getting Started',
       'Core Concepts',
       'Webhooks & Reliability',
-      'Guides',
+      'SDKs & Tools',
       'Architecture',
     ],
   },
   {
-    key: 'sdk',
-    label: 'SDK & CLI',
-    href: '/sdks/typescript-node',
-    groups: ['SDKs & Tools'],
-  },
-  {
     key: 'api',
-    label: 'API Reference',
+    label: 'API reference',
     href: '/api-reference/events',
     groups: ['API Reference'],
   },
   {
+    key: 'guides',
+    label: 'Guides & examples',
+    href: '/guides/verify-webhook-signatures',
+    groups: ['Guides'],
+  },
+  {
     key: 'tools',
-    label: 'Dev Tools',
+    label: 'Dev tools',
     href: '/tools/api-explorer',
     groups: [],
   },
@@ -63,7 +63,7 @@ export const TOOL_ITEMS = [
 
 export function detectSectionFromPathname(pathname: string): DocSectionKey {
   if (pathname.startsWith('/api-reference')) return 'api';
-  if (pathname.startsWith('/sdks')) return 'sdk';
+  if (pathname.startsWith('/guides')) return 'guides';
   if (pathname.startsWith('/tools')) return 'tools';
-  return 'guides';
+  return 'documentation';
 }

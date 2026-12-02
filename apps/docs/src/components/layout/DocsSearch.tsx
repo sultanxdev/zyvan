@@ -113,7 +113,7 @@ export function DocsSearch({ isOpen, onClose, searchIndex }: DocsSearchProps) {
           role="dialog"
           aria-modal="true"
           aria-label="Search documentation"
-          className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 p-4 bg-black/80 backdrop-blur-md font-sans"
+          className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 p-4 bg-black/75 backdrop-blur-sm font-sans"
           onClick={onClose}
         >
           <motion.div
@@ -121,12 +121,11 @@ export function DocsSearch({ isOpen, onClose, searchIndex }: DocsSearchProps) {
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: -8 }}
             transition={{ duration: 0.16, ease: 'easeOut' }}
-            className="relative w-full max-w-2xl rounded-xl border border-[#1B241F] bg-[#0B0D0C] shadow-2xl overflow-hidden"
+            className="relative w-full max-w-2xl rounded-xl border border-[var(--t-border)] bg-[var(--t-surface)] shadow-2xl overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            {/* Input Bar */}
-            <div className="relative flex items-center border-b border-[#1B241F] px-4 py-3 bg-[#080A09]">
-              <Search className="w-4 h-4 text-[#22C55E] mr-3 shrink-0" aria-hidden="true" />
+            <div className="relative flex items-center border-b border-[var(--t-border)] px-4 py-3 bg-[var(--t-bg)]">
+              <Search className="w-4 h-4 text-[var(--t-green)] mr-3 shrink-0" aria-hidden="true" />
               <input
                 ref={inputRef}
                 type="text"
@@ -140,20 +139,19 @@ export function DocsSearch({ isOpen, onClose, searchIndex }: DocsSearchProps) {
                 }}
                 onKeyDown={handleInputKeyDown}
                 placeholder="Search docs, API endpoints, SDK methods, or tools..."
-                className="w-full bg-transparent text-sm text-zinc-100 placeholder-zinc-500 focus:outline-none"
+                className="w-full bg-transparent text-sm text-[var(--t-text)] placeholder-[var(--t-muted-dim)] focus:outline-none"
               />
               <button
                 type="button"
                 onClick={onClose}
-                className="flex h-6 w-6 items-center justify-center rounded text-zinc-500 hover:text-zinc-300 ml-2 cursor-pointer"
+                className="flex h-6 w-6 items-center justify-center rounded text-[var(--t-muted)] hover:text-[var(--t-text)] ml-2 cursor-pointer"
                 aria-label="Close search"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
-            {/* Category Filter Chips */}
-            <div className="flex items-center gap-1.5 px-4 py-2 border-b border-[#141A17] bg-[#080A09]/70 overflow-x-auto">
+            <div className="flex items-center gap-1.5 px-4 py-2 border-b border-[var(--t-border)] bg-[var(--t-bg)]/70 overflow-x-auto">
               {(
                 [
                   { key: 'all', label: 'All' },
@@ -173,8 +171,8 @@ export function DocsSearch({ isOpen, onClose, searchIndex }: DocsSearchProps) {
                   className={clsx(
                     'rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors whitespace-nowrap cursor-pointer',
                     filter === tab.key
-                      ? 'bg-[#22C55E]/15 text-[#22C55E] border border-[#22C55E]/30'
-                      : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
+                      ? 'bg-[var(--t-active-bg)] text-[var(--t-green)] border border-[var(--t-active-border)]'
+                      : 'text-[var(--t-muted)] hover:text-[var(--t-text)] border border-transparent'
                   )}
                 >
                   {tab.label}
@@ -182,15 +180,14 @@ export function DocsSearch({ isOpen, onClose, searchIndex }: DocsSearchProps) {
               ))}
             </div>
 
-            {/* Results List */}
             <div
               id="search-results-list"
               role="listbox"
               className="max-h-96 overflow-y-auto p-2 space-y-1 scrollbar-thin"
             >
               {filteredResults.length === 0 ? (
-                <div className="py-10 text-center text-xs text-zinc-500">
-                  No results found for &ldquo;<span className="text-zinc-300">{query}</span>&rdquo;
+                <div className="py-10 text-center text-xs text-[var(--t-muted)]">
+                  No results found for &ldquo;<span className="text-[var(--t-text)]">{query}</span>&rdquo;
                 </div>
               ) : (
                 filteredResults.map((item, idx) => {
@@ -204,10 +201,10 @@ export function DocsSearch({ isOpen, onClose, searchIndex }: DocsSearchProps) {
                       onClick={() => handleSelect(item)}
                       onMouseEnter={() => setSelectedIndex(idx)}
                       className={clsx(
-                        'flex items-center justify-between rounded-lg p-2.5 cursor-pointer text-xs transition-colors',
+                        'flex items-center justify-between rounded-lg p-2.5 cursor-pointer text-xs transition-colors border',
                         isSelected
-                          ? 'bg-[#111513] text-zinc-100 border border-[#22C55E]/40'
-                          : 'text-zinc-400 hover:bg-[#080A09] border border-transparent'
+                          ? 'bg-[var(--t-active-bg)] text-[var(--t-text)] border-[var(--t-active-border)]'
+                          : 'text-[var(--t-muted)] hover:bg-[var(--t-elevated)] border-transparent'
                       )}
                     >
                       <div className="flex items-center gap-3 min-w-0">
@@ -215,8 +212,8 @@ export function DocsSearch({ isOpen, onClose, searchIndex }: DocsSearchProps) {
                           className={clsx(
                             'flex h-7 w-7 items-center justify-center rounded-md shrink-0',
                             isSelected
-                              ? 'bg-[#22C55E]/15 text-[#22C55E]'
-                              : 'bg-zinc-900 text-zinc-500'
+                              ? 'bg-[var(--t-active-bg)] text-[var(--t-green)]'
+                              : 'bg-[var(--t-elevated)] text-[var(--t-muted)]'
                           )}
                         >
                           {item.heading ? (
@@ -229,7 +226,7 @@ export function DocsSearch({ isOpen, onClose, searchIndex }: DocsSearchProps) {
                         </div>
                         <div className="truncate">
                           <div className="flex items-center gap-2">
-                            <span className="font-semibold text-zinc-100 truncate">
+                            <span className="font-semibold text-[var(--t-heading)] truncate">
                               {item.heading ? `${item.title} -> ${item.heading}` : item.title}
                             </span>
                             {item.apiMethod && (
@@ -238,17 +235,17 @@ export function DocsSearch({ isOpen, onClose, searchIndex }: DocsSearchProps) {
                               </span>
                             )}
                           </div>
-                          <p className="text-[11px] text-zinc-500 truncate mt-0.5">
+                          <p className="text-[11px] text-[var(--t-muted)] truncate mt-0.5">
                             {item.description || item.category}
                           </p>
                         </div>
                       </div>
                       <div className="flex items-center gap-2 shrink-0 ml-3">
-                        <span className="text-[10px] text-zinc-500 uppercase tracking-wider font-mono">
+                        <span className="text-[10px] text-[var(--t-muted-dim)] uppercase tracking-wider font-mono">
                           {item.category}
                         </span>
                         {isSelected && (
-                          <CornerDownLeft className="w-3.5 h-3.5 text-[#22C55E]" aria-hidden="true" />
+                          <CornerDownLeft className="w-3.5 h-3.5 text-[var(--t-green)]" aria-hidden="true" />
                         )}
                       </div>
                     </div>
@@ -257,23 +254,22 @@ export function DocsSearch({ isOpen, onClose, searchIndex }: DocsSearchProps) {
               )}
             </div>
 
-            {/* Footer Shortcuts & llms.txt */}
-            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#1B241F] bg-[#080A09] px-4 py-2.5 text-[11px] text-zinc-500">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[var(--t-border)] bg-[var(--t-bg)] px-4 py-2.5 text-[11px] text-[var(--t-muted)]">
               <div className="flex items-center gap-3">
                 <span>
-                  <kbd className="font-mono rounded border border-[#1B241F] bg-[#0B0D0C] px-1.5 py-0.5 text-[10px]">
+                  <kbd className="font-mono rounded border border-[var(--t-border)] bg-[var(--t-surface)] px-1.5 py-0.5 text-[10px]">
                     ↑↓
                   </kbd>{' '}
                   navigate
                 </span>
                 <span>
-                  <kbd className="font-mono rounded border border-[#1B241F] bg-[#0B0D0C] px-1.5 py-0.5 text-[10px]">
+                  <kbd className="font-mono rounded border border-[var(--t-border)] bg-[var(--t-surface)] px-1.5 py-0.5 text-[10px]">
                     ↵
                   </kbd>{' '}
                   open
                 </span>
                 <span>
-                  <kbd className="font-mono rounded border border-[#1B241F] bg-[#0B0D0C] px-1.5 py-0.5 text-[10px]">
+                  <kbd className="font-mono rounded border border-[var(--t-border)] bg-[var(--t-surface)] px-1.5 py-0.5 text-[10px]">
                     esc
                   </kbd>{' '}
                   close
@@ -284,10 +280,10 @@ export function DocsSearch({ isOpen, onClose, searchIndex }: DocsSearchProps) {
                 href={`${DOCS_BASE_PATH}/llms-full.txt`}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="flex items-center gap-1.5 font-mono text-[11px] text-zinc-400 hover:text-[#22C55E] transition-colors"
+                className="flex items-center gap-1.5 font-mono text-[11px] text-[var(--t-muted)] hover:text-[var(--t-green)] transition-colors"
               >
-                <FileText className="w-3 h-3 text-[#22C55E]" />
-                <span>Open llms-full.txt</span>
+                <FileText className="w-3 h-3 text-[var(--t-green)]" />
+                <span>llms-full.txt</span>
               </a>
             </div>
           </motion.div>

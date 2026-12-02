@@ -1,9 +1,19 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Check, Copy, Sparkles, ThumbsUp, ThumbsDown, FileText } from 'lucide-react';
-import { DOCS_BASE_PATH, SITE_CONFIG } from '@/lib/constants';
+import {
+  Check,
+  Copy,
+  ChevronDown,
+  Sparkles,
+  FileText,
+  ExternalLink,
+  ThumbsUp,
+  ThumbsDown,
+} from 'lucide-react';
+import { DOCS_BASE_PATH, DOCS_LINKS, SITE_CONFIG } from '@/lib/constants';
+import { useDocsAuth } from '@/lib/docs-auth-context';
 
 interface PageActionsBarProps {
   title: string;
@@ -19,107 +29,190 @@ export function PageActionsBar({
   rawMarkdown,
 }: PageActionsBarProps) {
   const [copiedMode, setCopiedMode] = useState<'md' | 'ai' | null>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const menuRef = useRef<HTMLDivElement>(null);
+  const { activeProject } = useDocsAuth();
+
+  useEffect(() => {
+    const onOutsideClick = (e: MouseEvent) => {
+      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', onOutsideClick);
+    return () => document.removeEventListener('mousedown', onOutsideClick);
+  }, []);
 
   const markdownDocument = `# ${title}\n\n${description ? `> ${description}\n\n` : ''}${rawMarkdown.trim()}\n`;
 
-  const aiPrompt = `You are helping me integrate Zyvan (Webhook-as-a-Service).
-Reference documentation page: ${SITE_CONFIG.url}/${slug}
-Full docs corpus for AI tools: ${SITE_CONFIG.url}/llms-full.txt
-OpenAPI 3.1 schema: ${SITE_CONFIG.apiUrl}/openapi.json
+  const aiPrompt = `Integrate Zyvan (Webhook-as-a-Service) using this reference page.
+${activeProject ? `Active Project ID: ${activeProject.id} (${activeProject.name})` : ''}
+Page URL: ${SITE_CONFIG.url}/${slug}
+Docs Corpus: ${SITE_CONFIG.url}/llms-full.txt
+OpenAPI 3.1 Schema: ${SITE_CONFIG.apiUrl}/openapi.json
 
-Follow exact API & @zyvan/sdk contracts below (never use legacy prefixes or non-existent methods):
-- API Keys start with \`zyvan_live_\` or \`zyvan_test_\`
-- Ingestion endpoint: \`POST /v1/events\` (payload field: \`data\`, SDK \`payload\` maps automatically)
-- Signature verification: \`webhooks.constructEvent({ payload, headers, secret, toleranceSec: 300 })\`
+Contracts:
+- Machine API keys use \`zyvan_live_...\` or \`zyvan_test_...\`.
+- Event ingestion endpoint: \`POST /v1/events\` with \`{ type, idempotency_key, tenant_id?, data, headers? }\`.
+- Webhook signature check: \`webhooks.constructEvent({ payload, headers, secret, toleranceSec: 300 })\` from \`@zyvan/sdk\`.
 
---- Page Content ---
+---
 ${markdownDocument}`;
 
   const handleCopy = async (mode: 'md' | 'ai') => {
     try {
       await navigator.clipboard.writeText(mode === 'md' ? markdownDocument : aiPrompt);
       setCopiedMode(mode);
-      setTimeout(() => setCopiedMode(null), 2000);
+      setMenuOpen(false);
+      setTimeout(() => setCopiedMode(null), 1800);
     } catch {
       // Ignore clipboard failures
     }
   };
 
+  const githubUrl = slug
+    ? `${DOCS_LINKS.github}/blob/main/apps/docs/content/${slug}.mdx`
+    : DOCS_LINKS.github;
+
   return (
-    <div className="flex flex-wrap items-center gap-2 pt-3">
+    <div className="relative flex items-center gap-1.5 shrink-0 font-sans" ref={menuRef}>
+      {/* Copy Markdown */}
       <button
         type="button"
         onClick={() => handleCopy('md')}
-        className="inline-flex items-center gap-1.5 rounded-lg border border-[#1B241F] bg-[#0B0D0C] px-2.5 py-1.5 text-xs font-medium text-zinc-300 hover:border-[#22C55E]/40 hover:text-white transition-colors cursor-pointer"
+        className="inline-flex items-center gap-1.5 h-8 rounded-lg border border-[var(--t-border)] bg-[var(--t-surface)] px-3 text-xs font-medium text-[var(--t-text)] hover:bg-[var(--t-elevated)] transition-colors cursor-pointer"
       >
         <AnimatePresence mode="wait" initial={false}>
           {copiedMode === 'md' ? (
             <motion.span
               key="copied-md"
-              initial={{ opacity: 0, scale: 0.85 }}
+              initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.85 }}
-              className="inline-flex items-center gap-1.5 text-[#22C55E]"
+              exit={{ opacity: 0, scale: 0.9 }}
+              className="inline-flex items-center gap-1.5 text-[var(--t-green)]"
             >
               <Check className="w-3.5 h-3.5" />
-              <span>Copied Markdown</span>
+              <span>Copied</span>
+            </motion.span>
+          ) : copiedMode === 'ai' ? (
+            <motion.span
+              key="copied-ai"
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.9 }}
+              className="inline-flex items-center gap-1.5 text-[var(--t-green)]"
+            >
+              <Check className="w-3.5 h-3.5" />
+              <span>AI Prompt Copied</span>
             </motion.span>
           ) : (
             <motion.span
               key="copy-md"
-              initial={{ opacity: 0, scale: 0.85 }}
+              initial={{ opacity: 0, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.85 }}
+              exit={{ opacity: 0, scale: 0.9 }}
               className="inline-flex items-center gap-1.5"
             >
-              <Copy className="w-3.5 h-3.5 text-zinc-400" />
-              <span>Copy page</span>
+              <Copy className="w-3.5 h-3.5 text-[var(--t-muted)]" />
+              <span>Copy Markdown</span>
             </motion.span>
           )}
         </AnimatePresence>
       </button>
 
+      {/* Open v Dropdown */}
       <button
         type="button"
-        onClick={() => handleCopy('ai')}
-        className="inline-flex items-center gap-1.5 rounded-lg border border-[#22C55E]/30 bg-[#22C55E]/10 px-2.5 py-1.5 text-xs font-medium text-[#22C55E] hover:bg-[#22C55E]/20 transition-colors cursor-pointer"
+        onClick={() => setMenuOpen((prev) => !prev)}
+        aria-expanded={menuOpen}
+        aria-haspopup="menu"
+        className="inline-flex items-center gap-1.5 h-8 rounded-lg border border-[var(--t-border)] bg-[var(--t-surface)] px-2.5 text-xs font-medium text-[var(--t-text)] hover:bg-[var(--t-elevated)] transition-colors cursor-pointer"
       >
-        <AnimatePresence mode="wait" initial={false}>
-          {copiedMode === 'ai' ? (
-            <motion.span
-              key="copied-ai"
-              initial={{ opacity: 0, scale: 0.85 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.85 }}
-              className="inline-flex items-center gap-1.5"
-            >
-              <Check className="w-3.5 h-3.5" />
-              <span>Prompt copied for Cursor / Claude</span>
-            </motion.span>
-          ) : (
-            <motion.span
-              key="copy-ai"
-              initial={{ opacity: 0, scale: 0.85 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.85 }}
-              className="inline-flex items-center gap-1.5"
-            >
-              <Sparkles className="w-3.5 h-3.5" />
-              <span>Copy AI prompt</span>
-            </motion.span>
-          )}
-        </AnimatePresence>
+        <span>Open</span>
+        <ChevronDown className={`w-3.5 h-3.5 text-[var(--t-muted)] transition-transform ${menuOpen ? 'rotate-180' : ''}`} />
       </button>
 
-      <a
-        href={`${DOCS_BASE_PATH}/llms-full.txt`}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="inline-flex items-center gap-1.5 rounded-lg border border-[#1B241F] bg-[#0B0D0C] px-2.5 py-1.5 text-xs font-mono text-zinc-400 hover:border-[#22C55E]/40 hover:text-[#22C55E] transition-colors"
-      >
-        <FileText className="w-3.5 h-3.5" />
-        <span>llms-full.txt</span>
-      </a>
+      <AnimatePresence>
+        {menuOpen && (
+          <motion.div
+            initial={{ opacity: 0, y: 4, scale: 0.98 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 4, scale: 0.98 }}
+            transition={{ duration: 0.14 }}
+            role="menu"
+            className="absolute right-0 top-10 z-50 w-56 rounded-xl border border-[var(--t-border)] bg-[var(--t-surface)] p-1.5 shadow-2xl text-xs"
+          >
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => handleCopy('ai')}
+              className="flex w-full items-center gap-2 rounded-lg px-2.5 py-2 text-left text-[var(--t-text)] hover:bg-[var(--t-elevated)] transition-colors cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-[var(--t-green)]" />
+              <span>Copy AI prompt</span>
+            </button>
+
+            <a
+              href={`${DOCS_BASE_PATH}/llms.txt`}
+              target="_blank"
+              rel="noopener noreferrer"
+              role="menuitem"
+              onClick={() => setMenuOpen(false)}
+              className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-[var(--t-text)] hover:bg-[var(--t-elevated)] transition-colors"
+            >
+              <span className="flex items-center gap-2">
+                <FileText className="w-3.5 h-3.5 text-[var(--t-muted)]" />
+                <span>Open llms.txt</span>
+              </span>
+              <ExternalLink className="w-3 h-3 text-[var(--t-muted-dim)]" />
+            </a>
+
+            <a
+              href={`${DOCS_BASE_PATH}/llms-full.txt`}
+              target="_blank"
+              rel="noopener noreferrer"
+              role="menuitem"
+              onClick={() => setMenuOpen(false)}
+              className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-[var(--t-text)] hover:bg-[var(--t-elevated)] transition-colors"
+            >
+              <span className="flex items-center gap-2">
+                <FileText className="w-3.5 h-3.5 text-[var(--t-muted)]" />
+                <span>Open llms-full.txt</span>
+              </span>
+              <ExternalLink className="w-3 h-3 text-[var(--t-muted-dim)]" />
+            </a>
+
+            <a
+              href={`${SITE_CONFIG.apiUrl}/openapi.json`}
+              target="_blank"
+              rel="noopener noreferrer"
+              role="menuitem"
+              onClick={() => setMenuOpen(false)}
+              className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-[var(--t-text)] hover:bg-[var(--t-elevated)] transition-colors"
+            >
+              <span className="flex items-center gap-2">
+                <FileText className="w-3.5 h-3.5 text-[var(--t-muted)]" />
+                <span>OpenAPI 3.1 JSON</span>
+              </span>
+              <ExternalLink className="w-3 h-3 text-[var(--t-muted-dim)]" />
+            </a>
+
+            <div className="my-1 border-t border-[var(--t-border)]" />
+
+            <a
+              href={githubUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              role="menuitem"
+              onClick={() => setMenuOpen(false)}
+              className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-[var(--t-muted)] hover:text-[var(--t-text)] hover:bg-[var(--t-elevated)] transition-colors"
+            >
+              <span>View on GitHub</span>
+              <ExternalLink className="w-3 h-3" />
+            </a>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
@@ -149,9 +242,9 @@ export function PageFeedback({ slug }: { slug: string }) {
   };
 
   return (
-    <div className="mt-10 rounded-xl border border-[#1B241F] bg-[#080A09] px-4 py-3 flex flex-wrap items-center justify-between gap-3 font-sans">
-      <span className="text-xs font-medium text-zinc-300">
-        Was this page helpful for your integration?
+    <div className="mt-10 rounded-xl border border-[var(--t-border)] bg-[var(--t-surface)] px-4 py-3 flex flex-wrap items-center justify-between gap-3 font-sans">
+      <span className="text-xs font-medium text-[var(--t-text)]">
+        Was this page helpful?
       </span>
 
       <AnimatePresence mode="wait" initial={false}>
@@ -160,13 +253,11 @@ export function PageFeedback({ slug }: { slug: string }) {
             key="thanks"
             initial={{ opacity: 0, y: 3 }}
             animate={{ opacity: 1, y: 0 }}
-            className="flex items-center gap-2 text-xs text-[#22C55E] font-medium"
+            className="flex items-center gap-2 text-xs text-[var(--t-green)] font-medium"
           >
             <Check className="w-3.5 h-3.5" />
             <span>
-              {vote === 'up'
-                ? 'Glad this helped — feedback recorded.'
-                : 'Thanks! Open a GitHub issue or update this page anytime.'}
+              {vote === 'up' ? 'Glad this helped!' : 'Thanks for the feedback.'}
             </span>
           </motion.div>
         ) : (
@@ -180,7 +271,7 @@ export function PageFeedback({ slug }: { slug: string }) {
               type="button"
               whileTap={{ scale: 0.94 }}
               onClick={() => submitVote('up')}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#1B241F] bg-[#0B0D0C] px-3 py-1.5 text-xs text-zinc-300 hover:border-[#22C55E]/40 hover:text-[#22C55E] transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--t-border)] bg-[var(--t-bg)] px-3 py-1.5 text-xs text-[var(--t-muted)] hover:border-[var(--t-active-border)] hover:text-[var(--t-green)] transition-colors cursor-pointer"
             >
               <ThumbsUp className="w-3.5 h-3.5" />
               <span>Yes</span>
@@ -189,10 +280,10 @@ export function PageFeedback({ slug }: { slug: string }) {
               type="button"
               whileTap={{ scale: 0.94 }}
               onClick={() => submitVote('down')}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#1B241F] bg-[#0B0D0C] px-3 py-1.5 text-xs text-zinc-300 hover:border-amber-500/40 hover:text-amber-400 transition-colors cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-[var(--t-border)] bg-[var(--t-bg)] px-3 py-1.5 text-xs text-[var(--t-muted)] hover:text-[var(--t-text)] transition-colors cursor-pointer"
             >
               <ThumbsDown className="w-3.5 h-3.5" />
-              <span>Needs work</span>
+              <span>No</span>
             </motion.button>
           </motion.div>
         )}

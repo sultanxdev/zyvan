@@ -28,6 +28,11 @@ const ALLOWED_ROUTE_PATTERNS = [
   /^openapi\.json$/,
 ];
 
+const READONLY_SESSION_PATTERNS = [
+  /^v1\/auth\/me$/,
+  /^v1\/organizations$/,
+];
+
 // Simple in-memory sliding window rate limiter (60 req / min per IP)
 interface RateLimitRecord {
   count: number;
@@ -113,7 +118,10 @@ async function handleProxyRequest(
   const rawPath = (params.path || []).join('/');
 
   // 2. Enforce Route Allowlist (SSRF Protection)
-  const isAllowed = ALLOWED_ROUTE_PATTERNS.some((pattern) => pattern.test(rawPath));
+  const isReadonlySessionRoute =
+    request.method === 'GET' && READONLY_SESSION_PATTERNS.some((pattern) => pattern.test(rawPath));
+  const isAllowed =
+    isReadonlySessionRoute || ALLOWED_ROUTE_PATTERNS.some((pattern) => pattern.test(rawPath));
   if (!isAllowed) {
     return NextResponse.json(
       {
@@ -159,6 +167,12 @@ async function handleProxyRequest(
   const authHeader = request.headers.get('authorization');
   if (authHeader) {
     upstreamHeaders['authorization'] = authHeader;
+  }
+
+  // Forward HTTP-only Better Auth session cookies when served behind same-origin /docs rewrite
+  const cookieHeader = request.headers.get('cookie');
+  if (cookieHeader) {
+    upstreamHeaders['cookie'] = cookieHeader;
   }
 
   const idempotencyHeader = request.headers.get('idempotency-key');

@@ -59,19 +59,19 @@ export default function SignatureDebuggerPage() {
   const ageSeconds = Number.isFinite(tsNum) ? Math.abs(Math.floor(Date.now() / 1000) - tsNum) : null;
 
   return (
-    <div className="min-h-screen bg-[#050606] text-zinc-100 font-sans py-10 px-4 sm:px-8">
+    <div className="min-h-screen bg-[var(--t-bg)] text-[var(--t-text)] font-sans py-10 px-4 sm:px-8">
       <div className="max-w-4xl mx-auto space-y-6">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#1B241F] pb-5">
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[var(--t-border)] pb-5">
           <div className="space-y-1">
-            <Link href="/" className="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-[#22C55E] transition-colors">
+            <Link href="/" className="inline-flex items-center gap-1.5 text-xs text-[var(--t-muted)] hover:text-[var(--t-green)] transition-colors">
               <ArrowLeft className="w-3.5 h-3.5" /> Back to Docs Home
             </Link>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-white flex items-center gap-2.5">
-              <ShieldCheck className="w-6 h-6 text-[#22C55E]" />
+            <h1 className="text-2xl sm:text-3xl font-bold text-[var(--t-heading)] flex items-center gap-2.5">
+              <ShieldCheck className="w-6 h-6 text-[var(--t-green)]" />
               HMAC Signature Debugger
             </h1>
-            <p className="text-sm text-zinc-400">
-              100% client-side WebCrypto debugger verifying Zyvan <code className="font-mono text-[#22C55E]">X-Zyvan-Signature</code> headers.
+            <p className="text-sm text-[var(--t-muted)]">
+              100% client-side WebCrypto debugger verifying Zyvan <code className="font-mono text-[var(--t-green)]">X-Zyvan-Signature</code> headers.
             </p>
           </div>
           <button

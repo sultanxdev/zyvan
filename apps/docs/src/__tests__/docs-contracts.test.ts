@@ -166,8 +166,15 @@ describe('Documentation Contract & Integrity Suite', () => {
       /^openapi\.json$/,
     ];
 
-    function isRouteAllowed(rawPath: string): boolean {
-      return ALLOWED_PATTERNS.some((pattern) => pattern.test(rawPath));
+    const READONLY_SESSION_PATTERNS = [
+      /^v1\/auth\/me$/,
+      /^v1\/organizations$/,
+    ];
+
+    function isRouteAllowed(rawPath: string, method = 'GET'): boolean {
+      const readonlyOk =
+        method === 'GET' && READONLY_SESSION_PATTERNS.some((pattern) => pattern.test(rawPath));
+      return readonlyOk || ALLOWED_PATTERNS.some((pattern) => pattern.test(rawPath));
     }
 
     it('permits authorized API endpoints', () => {
@@ -185,6 +192,8 @@ describe('Documentation Contract & Integrity Suite', () => {
       expect(isRouteAllowed('v1/sandbox/inboxes')).toBe(true);
       expect(isRouteAllowed('v1/sandbox/inboxes/tok_abc')).toBe(true);
       expect(isRouteAllowed('openapi.json')).toBe(true);
+      expect(isRouteAllowed('v1/auth/me', 'GET')).toBe(true);
+      expect(isRouteAllowed('v1/organizations', 'GET')).toBe(true);
     });
 
     it('strictly forbids SSRF and unauthorized paths', () => {
@@ -192,6 +201,8 @@ describe('Documentation Contract & Integrity Suite', () => {
       expect(isRouteAllowed('v1/internal/secrets')).toBe(false);
       expect(isRouteAllowed('v1/api-keys')).toBe(false);
       expect(isRouteAllowed('v1/billing/checkout')).toBe(false);
+      expect(isRouteAllowed('v1/auth/me', 'POST')).toBe(false);
+      expect(isRouteAllowed('v1/organizations', 'POST')).toBe(false);
       expect(isRouteAllowed('latest/meta-data')).toBe(false);
       expect(isRouteAllowed('169.254.169.254')).toBe(false);
       expect(isRouteAllowed('../../etc/passwd')).toBe(false);
