@@ -126,7 +126,7 @@ console.log('Replayed open dead letters:', result);`,
     filename: 'terminal.sh',
     description: 'Trigger events, triage DLQ items, and forward live webhooks to localhost.',
     code: `# Authenticate local CLI profile
-zyvan login --api-key zyvan_live_99f2e718b... --api-url http://localhost:4000
+zyvan login --api-key zyvan_live_99f2e718b... --base-url http://localhost:4000
 
 # Dispatch a test event with automatic Idempotency-Key
 zyvan trigger invoice.paid --data '{"amount":4900}' --tenant cust_acme

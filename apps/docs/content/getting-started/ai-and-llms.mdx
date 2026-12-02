@@ -1,0 +1,70 @@
+---
+title: "AI Tools & llms.txt"
+description: "Connect Cursor, Claude, ChatGPT, and Antigravity directly to Zyvan documentation using llms.txt, Copy AI Prompt, and OpenAPI 3.1."
+category: "Getting Started"
+order: 4
+badge: "AI & MCP"
+readTime: "3 min"
+---
+
+# AI Tools & `llms.txt`
+
+Zyvan ships first-class machine-readable documentation endpoints designed for coding agents like **Cursor**, **Claude Code**, **ChatGPT**, and **Antigravity**. Instead of guessing outdated webhook patterns or legacy field names, point your assistant directly at live specs.
+
+---
+
+## Standard LLM Endpoints
+
+<Cards columns={2}>
+  <Card title="/docs/llms.txt" href="/tools/api-explorer" badge="Index" icon="book">
+    Compact directory listing every guide, SDK resource, developer tool, and key API conventions.
+  </Card>
+  <Card title="/docs/llms-full.txt" href="/getting-started/quickstart" badge="Full Corpus" icon="terminal">
+    Complete single-file Markdown concatenation of every documentation page for deep agent context windows.
+  </Card>
+</Cards>
+
+```bash
+# Fetch structured docs index
+curl -s http://localhost:3001/docs/llms.txt
+
+# Fetch full documentation corpus
+curl -s http://localhost:3001/docs/llms-full.txt
+
+# Fetch live OpenAPI 3.1 machine schema
+curl -s http://localhost:4000/openapi.json
+```
+
+---
+
+## Using "Copy AI Prompt" on Any Page
+
+Every documentation page includes a **Copy page** and **Copy AI prompt** bar directly beneath its title:
+
+<Steps>
+  <Step number={1} title="Open Any Guide or API Page" badge="Context">
+    Navigate to the resource you are implementing — for example [Events API](/api-reference/events) or [Verify Webhook Signatures](/guides/verify-webhook-signatures).
+  </Step>
+
+  <Step number={2} title="Click Copy AI Prompt" badge="Prompt">
+    Clicking **Copy AI prompt** wraps the page Markdown alongside canonical Zyvan invariants (`zyvan_live_...` keys, `POST /v1/events`, and `webhooks.constructEvent`) into your clipboard.
+  </Step>
+
+  <Step number={3} title="Paste into Cursor / Claude / Coding Agent" badge="Generate">
+    Paste directly into Cursor Composer, Claude Code, or your AI IDE to generate type-safe code without hallucinated endpoints.
+  </Step>
+</Steps>
+
+---
+
+## Cursor Rules Snippet (`.cursorrules`)
+
+Drop these rules into your project so coding assistants always generate current `@zyvan/sdk` code:
+
+```text
+When integrating Zyvan webhooks in this repository:
+1. Always authenticate machine calls with Authorization: Bearer zyvan_live_... or zyvan_test_...
+2. Ingest events via POST /v1/events with body `{ type, idempotency_key, tenant_id?, data, headers? }`
+3. Use `@zyvan/sdk` (`ZyvanClient`, `zyvan.events.send`, `webhooks.constructEvent`, `zyvan.deadLetters.replay`)
+4. Inspect live contracts at `/openapi.json` and docs context at `/docs/llms.txt`.
+```

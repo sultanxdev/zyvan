@@ -104,11 +104,7 @@ export function highlightCodeLine(
     const cls = classifyToken(token, nextChar, normLang);
 
     if (cls) {
-      parts.push(
-        <span key={keyIdx++} className={cls}>
-          {token}
-        </span>
-      );
+      parts.push(React.createElement('span', { key: keyIdx++, className: cls }, token));
     } else {
       parts.push(token);
     }
@@ -125,10 +121,12 @@ export function highlightCodeLine(
 
 export function renderHighlightedCode(code: string, language = 'text'): React.ReactNode {
   const lines = code.trimEnd().split('\n');
-  return lines.map((line, i) => (
-    <React.Fragment key={i}>
-      {highlightCodeLine(line, language)}
-      {i < lines.length - 1 ? '\n' : null}
-    </React.Fragment>
-  ));
+  return lines.map((line, i) =>
+    React.createElement(
+      React.Fragment,
+      { key: i },
+      highlightCodeLine(line, language),
+      i < lines.length - 1 ? '\n' : null
+    )
+  );
 }

@@ -212,9 +212,11 @@ describe('Documentation Contract & Integrity Suite', () => {
       'listDeliveries(',
       'zyvan.dlq.',
       'deliveries.replay(',
+      'WebhookReceiver',
+      '--api-url',
     ];
 
-    it('ensures no MDX files reference legacy prefixes or removed SDK methods', () => {
+    it('ensures no MDX files or landing components reference legacy prefixes or removed SDK methods', () => {
       const violations: { file: string; pattern: string }[] = [];
       for (const file of mdxFiles) {
         const rel = path.relative(CONTENT_DIR, file);
@@ -225,7 +227,45 @@ describe('Documentation Contract & Integrity Suite', () => {
           }
         }
       }
+
+      const uiFiles = [
+        path.resolve(__dirname, '../app/page.tsx'),
+        path.resolve(__dirname, '../components/landing/LandingInteractive.tsx'),
+        path.resolve(__dirname, '../components/mdx/ApiPlayground.tsx'),
+      ];
+      for (const file of uiFiles) {
+        if (!fs.existsSync(file)) continue;
+        const content = fs.readFileSync(file, 'utf8');
+        for (const pattern of FORBIDDEN_PATTERNS) {
+          if (content.includes(pattern)) {
+            violations.push({ file: path.basename(file), pattern });
+          }
+        }
+      }
+
       expect(violations).toEqual([]);
+    });
+
+    it('exposes complete platform documentation pages including CLI, AI/LLMs, Usage & Billing/Sandbox, and llms.txt routes', () => {
+      for (const mdxSlug of [
+        'getting-started/ai-and-llms',
+        'sdks/cli',
+        'guides/local-development',
+        'api-reference/usage-and-audit',
+        'api-reference/billing-and-sandbox',
+      ]) {
+        expect(fs.existsSync(path.join(CONTENT_DIR, `${mdxSlug}.mdx`))).toBe(true);
+      }
+
+      for (const appRoute of [
+        '../app/tools/api-explorer/page.tsx',
+        '../app/tools/signature-debugger/page.tsx',
+        '../app/tools/webhook-inbox/page.tsx',
+        '../app/llms.txt/route.ts',
+        '../app/llms-full.txt/route.ts',
+      ]) {
+        expect(fs.existsSync(path.resolve(__dirname, appRoute))).toBe(true);
+      }
     });
   });
 });

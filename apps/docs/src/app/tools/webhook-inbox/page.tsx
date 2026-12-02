@@ -85,19 +85,19 @@ export default function WebhookInboxPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#050505] text-zinc-100 font-mono py-10 px-4 sm:px-8">
+    <div className="min-h-screen bg-[#050606] text-zinc-100 font-sans py-10 px-4 sm:px-8">
       <div className="max-w-5xl mx-auto space-y-6">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#1B241F] pb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#1B241F] pb-5">
           <div className="space-y-1">
-            <Link href="/" className="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-[#22C55E]">
+            <Link href="/" className="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-[#22C55E] transition-colors">
               <ArrowLeft className="w-3.5 h-3.5" /> Back to Docs Home
             </Link>
-            <h1 className="text-2xl font-bold text-white flex items-center gap-2">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-white flex items-center gap-2.5">
               <Server className="w-6 h-6 text-[#22C55E]" />
               Webhook Sandbox Inbox
             </h1>
-            <p className="text-xs text-zinc-400">
-              Spin up an instant HTTP test endpoint, simulate 200/404/500 responses, and verify HMAC signatures.
+            <p className="text-sm text-zinc-400">
+              Spin up an ephemeral HTTP test endpoint, simulate <code className="font-mono text-[#22C55E]">200/404/500</code> responses, and inspect HMAC headers live.
             </p>
           </div>
 
@@ -105,7 +105,7 @@ export default function WebhookInboxPage() {
             type="button"
             onClick={createInbox}
             disabled={loading}
-            className="rounded-lg bg-[#22C55E] px-4 py-2 text-xs font-bold text-black hover:bg-[#16A34A] cursor-pointer"
+            className="rounded-lg bg-[#22C55E] px-4 py-2 text-xs font-bold text-black hover:bg-[#16A34A] transition-colors cursor-pointer"
           >
             {loading ? 'Provisioning...' : inbox ? 'New Ephemeral Inbox' : 'Create Webhook Inbox'}
           </button>
@@ -154,8 +154,8 @@ export default function WebhookInboxPage() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-[#050505] border border-[#141A17]">
-                <code className="text-[#22C55E] truncate">{inbox.receiverUrl}</code>
+              <div className="flex items-center justify-between gap-2 p-2.5 rounded-lg bg-[#050606] border border-[#141A17]">
+                <code className="font-mono text-[#22C55E] truncate">{inbox.receiverUrl}</code>
                 <button
                   onClick={async () => {
                     await navigator.clipboard.writeText(inbox.receiverUrl);
@@ -200,7 +200,7 @@ export default function WebhookInboxPage() {
                       </div>
                       <span className="text-zinc-500">{new Date(req.receivedAt).toLocaleTimeString()}</span>
                     </div>
-                    <pre className="p-3 rounded bg-[#050505] border border-[#141A17] text-zinc-200 overflow-x-auto max-h-56">
+                    <pre className="font-mono p-3 rounded bg-[#050606] border border-[#141A17] text-zinc-200 overflow-x-auto max-h-56">
                       {req.body || '(empty body)'}
                     </pre>
                   </div>

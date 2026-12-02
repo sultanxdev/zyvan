@@ -1,0 +1,97 @@
+---
+title: "Zyvan CLI (@zyvan/cli)"
+description: "Complete developer CLI manual for authenticating profiles, triggering events, triaging DLQ items, and forwarding webhooks to localhost."
+category: "SDKs & Tools"
+order: 2
+badge: "Official CLI"
+readTime: "4 min"
+---
+
+# Zyvan CLI (`@zyvan/cli`)
+
+`@zyvan/cli` is Zyvan's zero-dependency Node.js command-line companion for day-to-day webhook workflows: saving API credentials, sending test events, inspecting/replaying Dead-Letter Queue items, and forwarding live sandbox webhooks straight into a local development server.
+
+---
+
+## Installation
+
+Inside the monorepo workspace or globally:
+
+<CodeTabs
+  tabs={[
+    {
+      label: "Workspace CLI",
+      language: "bash",
+      code: "pnpm --filter @zyvan/cli exec zyvan --help"
+    },
+    {
+      label: "pnpm Global",
+      language: "bash",
+      code: "pnpm add -g @zyvan/cli"
+    },
+    {
+      label: "npm Global",
+      language: "bash",
+      code: "npm install -g @zyvan/cli"
+    }
+  ]}
+/>
+
+---
+
+## 1. Authenticate Your Local Profile (`login`)
+
+Save your API key, gateway base URL, and default project ID to `~/.zyvan/config.json` (`0600` file permissions):
+
+```bash
+zyvan login \
+  --api-key "zyvan_live_99f2e718b..." \
+  --base-url "http://localhost:4000" \
+  --project "prj_live_01H8X92M4Q"
+```
+
+---
+
+## 2. Trigger an Event (`trigger`)
+
+Emit an event immediately from your terminal. If `--idempotency-key` is omitted, the CLI automatically generates a unique `cli_<uuid>` key:
+
+```bash
+zyvan trigger invoice.paid \
+  --tenant cust_acme_corp \
+  --data '{"invoiceId":"inv_10284","amount":4900,"currency":"USD"}'
+```
+
+| Flag | Required | Description |
+| :--- | :--- | :--- |
+| `--data` | Optional | Valid JSON string passed as event `data` (defaults to `{}`). |
+| `--tenant` | Optional | Customer `externalId` sent as `tenant_id`. |
+| `--idempotency-key` | Optional | Explicit deduplication key (auto-generated if omitted). |
+
+---
+
+## 3. Triage Dead-Letter Queue (`dlq list` & `dlq replay`)
+
+Inspect open dead letters and trigger idempotent replay recovery without leaving the terminal:
+
+```bash
+# List open dead-letter deliveries
+zyvan dlq list --status open
+
+# Replay a single dead-lettered delivery safely
+zyvan dlq replay del_01H8X92M4Q892
+```
+
+---
+
+## 4. Forward Live Webhooks to Localhost (`listen`)
+
+`zyvan listen` provisions an ephemeral Zyvan Sandbox Inbox via `POST /v1/sandbox/inboxes`, prints your live receiver URL, polls captured webhook requests, and forwards every payload (with original headers & signature) directly to your local server:
+
+```bash
+zyvan listen --forward-to http://localhost:3005/api/webhooks --interval-ms 1500
+```
+
+<Callout type="tip" title="Zero Tunnel Setup Required">
+  Unlike ngrok or third-party relays, `zyvan listen` uses Zyvan's built-in `/v1/sandbox/inboxes` endpoint, making it safe inside corporate networks and CI runners.
+</Callout>

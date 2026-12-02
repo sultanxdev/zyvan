@@ -2,7 +2,7 @@
 title: "cURL & Automation Guide"
 description: "Quick reference for interacting with Zyvan via cURL, shell scripts, CI/CD pipelines, and HTTP clients."
 category: "SDKs & Tools"
-order: 4
+order: 5
 badge: "CLI"
 readTime: "3 min"
 ---
@@ -57,7 +57,7 @@ The repository ships the `@zyvan/cli` tool for local development, event triggeri
 
 ```bash
 # Save credentials locally (~/.zyvan/config.json)
-zyvan login --api-key "$ZYVAN_API_KEY" --api-url "http://localhost:4000"
+zyvan login --api-key "$ZYVAN_API_KEY" --base-url "http://localhost:4000"
 
 # Trigger an event with automatic Idempotency-Key generation
 zyvan trigger invoice.paid --data '{"invoiceId":"inv_123","amount":4900}' --tenant cust_acme
