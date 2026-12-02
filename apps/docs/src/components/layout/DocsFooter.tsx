@@ -12,17 +12,20 @@ export function DocsFooter() {
         </div>
 
         <div className="flex flex-wrap items-center gap-5">
-          <Link href="/getting-started/quickstart" className="hover:text-[var(--t-text)] transition-colors">
+          <Link href="/quickstart" className="hover:text-[var(--t-text)] transition-colors">
             Quickstart
           </Link>
-          <Link href="/sdks/typescript-node" className="hover:text-[var(--t-text)] transition-colors">
+          <Link href="/sdks/node" className="hover:text-[var(--t-text)] transition-colors">
             SDK
           </Link>
           <Link href="/sdks/cli" className="hover:text-[var(--t-text)] transition-colors">
             CLI
           </Link>
-          <Link href="/api-reference/events" className="hover:text-[var(--t-text)] transition-colors">
+          <Link href="/api/events" className="hover:text-[var(--t-text)] transition-colors">
             API Reference
+          </Link>
+          <Link href="/guides/nextjs" className="hover:text-[var(--t-text)] transition-colors">
+            Guides
           </Link>
           <Link href="/tools/api-explorer" className="hover:text-[var(--t-text)] transition-colors">
             OpenAPI Explorer

@@ -72,7 +72,7 @@ ${markdownDocument}`;
 
   const githubUrl = slug
     ? `${DOCS_LINKS.github}/blob/main/apps/docs/content/${slug}.mdx`
-    : DOCS_LINKS.github;
+    : `${DOCS_LINKS.github}/tree/main/apps/docs`;
 
   return (
     <div className="relative flex items-center gap-1.5 shrink-0 font-sans" ref={menuRef}>

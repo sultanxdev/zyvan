@@ -53,7 +53,7 @@ export default function DocsLandingPage() {
             <PageActionsBar
               title="Zyvan docs"
               description="Multi-tenant webhook delivery infrastructure with PostgreSQL idempotency, RabbitMQ retries, and HMAC-SHA256 verification."
-              slug="getting-started/introduction"
+              slug=""
               rawMarkdown={INTRO_MARKDOWN}
             />
           </div>
@@ -66,7 +66,7 @@ export default function DocsLandingPage() {
         {/* Trigger.dev 2x2 Primary Card Grid */}
         <section aria-label="Primary documentation entrypoints" className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Link
-            href="/getting-started/quickstart"
+            href="/quickstart"
             className="group rounded-xl border border-[var(--t-border)] bg-[var(--t-surface)] p-5 hover:border-[var(--t-active-border)] hover:bg-[var(--t-elevated)] transition-all"
           >
             <div className="mb-3 text-[var(--t-green)]">
@@ -81,7 +81,7 @@ export default function DocsLandingPage() {
           </Link>
 
           <Link
-            href="/sdks/typescript-node"
+            href="/sdks/node"
             className="group rounded-xl border border-[var(--t-border)] bg-[var(--t-surface)] p-5 hover:border-[var(--t-active-border)] hover:bg-[var(--t-elevated)] transition-all"
           >
             <div className="mb-3 text-[var(--t-green)]">
@@ -96,7 +96,7 @@ export default function DocsLandingPage() {
           </Link>
 
           <Link
-            href="/getting-started/ai-and-llms"
+            href="/ai-setup"
             className="group rounded-xl border border-[var(--t-border)] bg-[var(--t-surface)] p-5 hover:border-[var(--t-active-border)] hover:bg-[var(--t-elevated)] transition-all"
           >
             <div className="mb-3 text-[var(--t-green)]">
@@ -111,7 +111,7 @@ export default function DocsLandingPage() {
           </Link>
 
           <Link
-            href="/guides/verify-webhook-signatures"
+            href="/guides/nextjs"
             className="group rounded-xl border border-[var(--t-border)] bg-[var(--t-surface)] p-5 hover:border-[var(--t-active-border)] hover:bg-[var(--t-elevated)] transition-all"
           >
             <div className="mb-3 text-[var(--t-green)]">
@@ -152,7 +152,7 @@ export default function DocsLandingPage() {
               /docs/llms-full.txt
             </a>
             <Link
-              href="/getting-started/ai-and-llms"
+              href="/ai-setup"
               className="inline-flex items-center gap-1 font-medium text-[var(--t-green)] hover:underline px-2"
             >
               <span>AI setup guide</span>

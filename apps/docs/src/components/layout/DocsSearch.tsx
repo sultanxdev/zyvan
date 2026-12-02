@@ -15,7 +15,15 @@ interface DocsSearchProps {
   searchIndex: SearchDocItem[];
 }
 
-type SearchFilter = 'all' | 'API Reference' | 'SDKs & Tools' | 'Guides' | 'Dev Tools';
+type SearchFilter = 'all' | 'docs' | 'api' | 'guides' | 'tools';
+
+function matchesFilter(slug: string, filter: SearchFilter): boolean {
+  if (filter === 'all') return true;
+  if (filter === 'api') return slug.startsWith('api/');
+  if (filter === 'guides') return slug.startsWith('guides/');
+  if (filter === 'tools') return slug.startsWith('tools/');
+  return !slug.startsWith('api/') && !slug.startsWith('guides/') && !slug.startsWith('tools/');
+}
 
 export function DocsSearch({ isOpen, onClose, searchIndex }: DocsSearchProps) {
   const router = useRouter();
@@ -55,10 +63,7 @@ export function DocsSearch({ isOpen, onClose, searchIndex }: DocsSearchProps) {
 
   const filteredResults = useMemo(() => {
     const q = query.toLowerCase().trim();
-    const scoped =
-      filter === 'all'
-        ? combinedIndex
-        : combinedIndex.filter((item) => item.category === filter);
+    const scoped = combinedIndex.filter((item) => matchesFilter(item.slug, filter));
 
     if (!q) {
       return scoped.filter((item) => !item.heading).slice(0, 10);
@@ -155,10 +160,10 @@ export function DocsSearch({ isOpen, onClose, searchIndex }: DocsSearchProps) {
               {(
                 [
                   { key: 'all', label: 'All' },
-                  { key: 'API Reference', label: 'API Reference' },
-                  { key: 'SDKs & Tools', label: 'SDK & CLI' },
-                  { key: 'Guides', label: 'Guides' },
-                  { key: 'Dev Tools', label: 'Dev Tools' },
+                  { key: 'docs', label: 'Docs' },
+                  { key: 'api', label: 'API Reference' },
+                  { key: 'guides', label: 'Guides' },
+                  { key: 'tools', label: 'Dev Tools' },
                 ] as { key: SearchFilter; label: string }[]
               ).map((tab) => (
                 <button

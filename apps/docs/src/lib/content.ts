@@ -12,14 +12,15 @@ import type {
 const CONTENT_PATH = path.join(process.cwd(), 'content');
 
 const GROUP_ORDER: Record<string, number> = {
-  'Getting Started': 1,
-  'Core Concepts': 2,
-  'Webhooks & Reliability': 3,
-  'SDKs & Tools': 4,
-  'Guides': 5,
-  'API Reference': 6,
-  'Architecture': 7,
-  'Resources': 8,
+  'GET STARTED': 1,
+  'CORE CONCEPTS': 2,
+  'SECURITY & RELIABILITY': 3,
+  'SDK & CLI': 4,
+  'UNDER THE HOOD': 5,
+  'OVERVIEW': 6,
+  'ENDPOINTS': 7,
+  'INTEGRATIONS': 8,
+  'PRODUCTION': 9,
 };
 
 function slugify(text: string): string {
