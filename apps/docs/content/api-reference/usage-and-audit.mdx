@@ -40,26 +40,39 @@ curl -X GET "https://api.zyvan.dev/v1/usage?interval=hour" \
   -H "Authorization: Bearer zyvan_live_99f2e718b..."
 ```
 
-<ResponseExample
-  status={200}
-  statusText="OK"
-  response={{
-    data: {
-      events: { total: 12450, byStatus: { delivered: 12390, retrying: 42, dead_letter: 18 } },
-      deliveries: { total: 18210, byStatus: { delivered: 18110, retrying: 60, failed: 40 } },
-      attempts: {
-        total: 18420,
-        byOutcome: { success: 18110, failed: 310 },
-        averageLatencyMs: 64,
-        percentiles: { p50: 42, p95: 188, p99: 495, avg: 64 },
-      },
-      deadLetters: { total: 18 },
-      throughputSeries: [
-        { bucket: "2026-12-01T15:00:00.000Z", delivered: 940, failed: 2, retrying: 1, queued: 0, total: 943 }
-      ],
+### Response (`200 OK`)
+
+```json
+{
+  "data": {
+    "events": {
+      "total": 12450,
+      "byStatus": { "delivered": 12390, "retrying": 42, "dead_letter": 18 }
     },
-  }}
-/>
+    "deliveries": {
+      "total": 18210,
+      "byStatus": { "delivered": 18110, "retrying": 60, "failed": 40 }
+    },
+    "attempts": {
+      "total": 18420,
+      "byOutcome": { "success": 18110, "failed": 310 },
+      "averageLatencyMs": 64,
+      "percentiles": { "p50": 42, "p95": 188, "p99": 495, "avg": 64 }
+    },
+    "deadLetters": { "total": 18 },
+    "throughputSeries": [
+      {
+        "bucket": "2026-12-01T15:00:00.000Z",
+        "delivered": 940,
+        "failed": 2,
+        "retrying": 1,
+        "queued": 0,
+        "total": 943
+      }
+    ]
+  }
+}
+```
 
 ---
 

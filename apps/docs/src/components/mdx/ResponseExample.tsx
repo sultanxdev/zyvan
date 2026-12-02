@@ -27,7 +27,9 @@ export function ResponseExample({
   const formattedResponse =
     typeof response === 'string'
       ? response.trim()
-      : JSON.stringify(response, null, 2);
+      : response !== undefined && response !== null
+      ? JSON.stringify(response, null, 2) ?? ''
+      : '';
 
   const isSuccess = status >= 200 && status < 300;
   const isError = status >= 400;
