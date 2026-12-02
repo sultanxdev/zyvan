@@ -1,11 +1,11 @@
 'use client';
 
 import React from 'react';
-import { Info, AlertTriangle, AlertCircle, CheckCircle } from 'lucide-react';
+import { Info, AlertTriangle, AlertCircle, CheckCircle, ShieldCheck } from 'lucide-react';
 import clsx from 'clsx';
 
 interface CalloutProps {
-  type?: 'info' | 'tip' | 'warning' | 'danger';
+  type?: 'info' | 'tip' | 'warning' | 'danger' | 'security';
   title?: string;
   children: React.ReactNode;
 }
@@ -14,7 +14,7 @@ const CALLOUT_STYLES = {
   info: {
     icon: Info,
     border: 'border-blue-500/30',
-    bg: 'bg-blue-950/20',
+    bg: 'bg-blue-950/15',
     titleColor: 'text-blue-400',
     iconColor: 'text-blue-400',
     badge: 'INFO',
@@ -26,6 +26,14 @@ const CALLOUT_STYLES = {
     titleColor: 'text-[#22C55E]',
     iconColor: 'text-[#22C55E]',
     badge: 'TIP',
+  },
+  security: {
+    icon: ShieldCheck,
+    border: 'border-emerald-500/35',
+    bg: 'bg-emerald-950/20',
+    titleColor: 'text-emerald-400',
+    iconColor: 'text-emerald-400',
+    badge: 'SECURITY',
   },
   warning: {
     icon: AlertTriangle,
@@ -53,18 +61,18 @@ export function Callout({ type = 'info', title, children }: CalloutProps) {
     <div
       role="note"
       className={clsx(
-        'my-6 rounded-lg border p-4 text-sm font-mono',
+        'my-6 rounded-xl border p-4 text-sm font-sans',
         style.border,
         style.bg
       )}
     >
-      <div className="flex items-center gap-2 mb-2">
+      <div className="flex items-center gap-2 mb-1.5">
         <IconComponent className={clsx('w-4 h-4 shrink-0', style.iconColor)} aria-hidden="true" />
-        <span className={clsx('font-semibold text-xs uppercase tracking-wider', style.titleColor)}>
+        <span className={clsx('font-semibold text-xs uppercase tracking-wider font-mono', style.titleColor)}>
           {title || style.badge}
         </span>
       </div>
-      <div className="text-zinc-300 leading-relaxed pl-6 space-y-2 text-xs sm:text-sm">
+      <div className="text-zinc-300 leading-relaxed pl-6 space-y-2 text-sm">
         {children}
       </div>
     </div>
