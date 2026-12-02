@@ -1,10 +1,11 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import { AlignLeft, Copy, Check } from 'lucide-react';
+import React, { useEffect, useId, useState } from 'react';
+import { AlignLeft, Copy, Check, FileText } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import clsx from 'clsx';
 import type { TableOfContentsItem } from '@/lib/types';
+import { DOCS_BASE_PATH, DOCS_LINKS } from '@/lib/constants';
 
 function GithubIcon({ className = 'w-3.5 h-3.5' }: { className?: string }) {
   return (
@@ -24,15 +25,12 @@ interface TableOfContentsProps {
 }
 
 export function TableOfContents({ toc, slug }: TableOfContentsProps) {
-  const [activeId, setActiveId] = useState<string>('');
+  const [activeId, setActiveId] = useState<string>(toc[0]?.id || '');
   const [copiedLink, setCopiedLink] = useState(false);
+  const tocBarId = useId();
 
   useEffect(() => {
     if (toc.length === 0) return;
-
-    if (!activeId && toc[0]) {
-      setActiveId(toc[0].id);
-    }
 
     const handleScroll = () => {
       const headingElements = toc
@@ -54,15 +52,15 @@ export function TableOfContents({ toc, slug }: TableOfContentsProps) {
     handleScroll();
 
     return () => window.removeEventListener('scroll', handleScroll);
-  }, [toc, activeId]);
+  }, [toc]);
 
   const handleCopyLink = async () => {
     try {
       await navigator.clipboard.writeText(window.location.href);
       setCopiedLink(true);
-      setTimeout(() => setCopiedLink(false), 2000);
+      setTimeout(() => setCopiedLink(false), 1800);
     } catch {
-      // Fallback
+      // Fallback ignored
     }
   };
 
@@ -81,22 +79,22 @@ export function TableOfContents({ toc, slug }: TableOfContentsProps) {
   }
 
   const githubEditUrl = slug
-    ? `https://github.com/sultanxdev/zyvan/blob/main/apps/docs/content/${slug}.mdx`
-    : 'https://github.com/sultanxdev/zyvan';
+    ? `${DOCS_LINKS.github}/blob/main/apps/docs/content/${slug}.mdx`
+    : DOCS_LINKS.github;
 
   return (
     <aside
       aria-label="Table of contents"
-      className="hidden xl:block w-64 shrink-0 py-8 pl-6 border-l border-[#1B241F] font-mono text-xs select-none"
+      className="hidden xl:block w-64 shrink-0 py-8 pl-6 border-l border-[#1B241F] font-sans text-xs select-none"
     >
       <div className="sticky top-24 space-y-6">
         <div>
-          <div className="flex items-center gap-2 text-zinc-300 font-semibold mb-3">
+          <div className="flex items-center gap-2 text-zinc-200 font-semibold mb-3">
             <AlignLeft className="w-3.5 h-3.5 text-[#22C55E]" aria-hidden="true" />
-            <span className="uppercase tracking-wider text-[11px]">On this page</span>
+            <span className="uppercase tracking-wider text-[11px] font-mono">On this page</span>
           </div>
 
-          <nav className="space-y-1">
+          <nav className="relative space-y-1 border-l border-[#141A17]">
             {toc.map((item) => {
               const isActive = activeId === item.id;
               return (
@@ -105,13 +103,20 @@ export function TableOfContents({ toc, slug }: TableOfContentsProps) {
                   href={`#${item.id}`}
                   onClick={(e) => scrollToHeading(e, item.id)}
                   className={clsx(
-                    'block py-1 text-xs transition-colors truncate',
-                    item.level === 3 ? 'pl-4' : 'pl-1',
+                    'relative block py-1 text-xs transition-colors truncate',
+                    item.level === 3 ? 'pl-5' : 'pl-3',
                     isActive
-                      ? 'text-[#22C55E] font-semibold'
+                      ? 'text-[#22C55E] font-medium'
                       : 'text-zinc-500 hover:text-zinc-300'
                   )}
                 >
+                  {isActive && (
+                    <motion.span
+                      layoutId={`tocActiveBar-${tocBarId}`}
+                      transition={{ type: 'spring', stiffness: 460, damping: 35 }}
+                      className="absolute left-[-1px] top-1 bottom-1 w-[2px] bg-[#22C55E] rounded-full"
+                    />
+                  )}
                   {item.title}
                 </a>
               );
@@ -119,20 +124,19 @@ export function TableOfContents({ toc, slug }: TableOfContentsProps) {
           </nav>
         </div>
 
-        {/* Quick Utility Links */}
-        <div className="border-t border-[#141A17] pt-4 space-y-2">
+        <div className="border-t border-[#141A17] pt-4 space-y-2.5 text-xs">
           <button
             type="button"
             onClick={handleCopyLink}
-            className="flex items-center gap-2 text-zinc-500 hover:text-zinc-300 transition-colors w-full text-left"
+            className="flex items-center gap-2 text-zinc-500 hover:text-zinc-200 transition-colors w-full text-left cursor-pointer"
           >
             <AnimatePresence mode="wait" initial={false}>
               {copiedLink ? (
                 <motion.span
                   key="copied"
-                  initial={{ opacity: 0, scale: 0.8 }}
+                  initial={{ opacity: 0, scale: 0.85 }}
                   animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.8 }}
+                  exit={{ opacity: 0, scale: 0.85 }}
                   className="flex items-center gap-1.5 text-[#22C55E]"
                 >
                   <Check className="w-3.5 h-3.5" />
@@ -148,10 +152,20 @@ export function TableOfContents({ toc, slug }: TableOfContentsProps) {
           </button>
 
           <a
+            href={`${DOCS_BASE_PATH}/llms.txt`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="flex items-center gap-1.5 text-zinc-500 hover:text-[#22C55E] transition-colors"
+          >
+            <FileText className="w-3.5 h-3.5" />
+            <span>AI Index (llms.txt)</span>
+          </a>
+
+          <a
             href={githubEditUrl}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex items-center gap-1.5 text-zinc-500 hover:text-zinc-300 transition-colors"
+            className="flex items-center gap-1.5 text-zinc-500 hover:text-zinc-200 transition-colors"
           >
             <GithubIcon className="w-3.5 h-3.5" />
             <span>Edit on GitHub</span>
