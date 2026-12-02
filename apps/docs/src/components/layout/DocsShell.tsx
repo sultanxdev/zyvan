@@ -96,7 +96,7 @@ export function DocsShell({ groups, searchIndex, children }: DocsShellProps) {
 
         <div className="flex-1 w-full max-w-[1440px] mx-auto flex">
           <div className="hidden lg:block w-64 shrink-0 border-r border-[var(--t-border)] bg-[var(--t-bg)]">
-            <div className="sticky top-14 h-[calc(100vh-3.5rem)] overflow-y-auto">
+            <div className="sticky top-14 h-[calc(100vh-3.5rem)] overflow-hidden">
               <DocsSidebar groups={groups} />
             </div>
           </div>

@@ -164,7 +164,9 @@ export function getAdjacentDocs(currentSlug: string): {
   next: { title: string; slug: string } | null;
 } {
   const groups = getNavigation();
-  const flatItems: { title: string; slug: string }[] = [];
+  const flatItems: { title: string; slug: string }[] = [
+    { title: 'Introduction', slug: '' },
+  ];
 
   for (const group of groups) {
     for (const item of group.items) {

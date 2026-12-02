@@ -33,13 +33,20 @@ export function DocsSearch({ isOpen, onClose, searchIndex }: DocsSearchProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
   const combinedIndex = useMemo<SearchDocItem[]>(() => {
+    const introEntry: SearchDocItem = {
+      slug: '',
+      title: 'Introduction',
+      description:
+        'Multi-tenant webhook delivery infrastructure with PostgreSQL idempotency, RabbitMQ retries, and HMAC verification.',
+      category: 'GET STARTED',
+    };
     const toolEntries: SearchDocItem[] = TOOL_ITEMS.map((t) => ({
       slug: t.href.replace(/^\//, ''),
       title: t.title,
       description: t.description,
       category: 'Dev Tools',
     }));
-    return [...toolEntries, ...searchIndex];
+    return [introEntry, ...searchIndex, ...toolEntries];
   }, [searchIndex]);
 
   useEffect(() => {
@@ -83,10 +90,11 @@ export function DocsSearch({ isOpen, onClose, searchIndex }: DocsSearchProps) {
 
   const handleSelect = (item: SearchDocItem) => {
     onClose();
+    const basePath = item.slug ? `/${item.slug}` : '/';
     if (item.headingId) {
-      router.push(`/${item.slug}#${item.headingId}`);
+      router.push(`${basePath}#${item.headingId}`);
     } else {
-      router.push(`/${item.slug}`);
+      router.push(basePath);
     }
   };
 
@@ -235,7 +243,14 @@ export function DocsSearch({ isOpen, onClose, searchIndex }: DocsSearchProps) {
                               {item.heading ? `${item.title} -> ${item.heading}` : item.title}
                             </span>
                             {item.apiMethod && (
-                              <span className="font-mono rounded bg-blue-950/40 border border-blue-500/30 px-1.5 py-0.5 text-[9px] text-blue-400 font-bold uppercase leading-none">
+                              <span
+                                className={clsx(
+                                  'font-mono rounded px-1.5 py-0.5 text-[9px] font-bold uppercase leading-none border',
+                                  item.apiMethod === 'GET'
+                                    ? 'bg-emerald-950/40 border-emerald-500/30 text-emerald-400'
+                                    : 'bg-blue-950/40 border-blue-500/30 text-blue-400'
+                                )}
+                              >
                                 {item.apiMethod}
                               </span>
                             )}
