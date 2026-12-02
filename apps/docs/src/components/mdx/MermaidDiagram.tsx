@@ -24,13 +24,13 @@ export function MermaidDiagram({ chart, caption }: MermaidDiagramProps) {
           theme: 'dark',
           themeVariables: {
             darkMode: true,
-            background: '#0B0D0C',
-            primaryColor: '#22C55E',
-            primaryTextColor: '#F4F4F5',
-            primaryBorderColor: '#1B241F',
-            lineColor: '#22C55E',
-            secondaryColor: '#101412',
-            tertiaryColor: '#070908',
+            background: '#0F0F0F',
+            primaryColor: '#152419',
+            primaryTextColor: '#FFFFFF',
+            primaryBorderColor: '#4ADE80',
+            lineColor: '#4ADE80',
+            secondaryColor: '#121212',
+            tertiaryColor: '#171717',
             fontFamily: 'inherit',
           },
         });
@@ -57,7 +57,7 @@ export function MermaidDiagram({ chart, caption }: MermaidDiagramProps) {
 
   if (hasError || !svgContent) {
     return (
-      <div className="my-6 rounded-lg border border-[#1B241F] bg-[#070908] p-4 text-xs font-mono text-zinc-400 overflow-x-auto">
+      <div className="my-6 rounded-xl border border-[var(--t-border)] bg-[var(--t-code-bg)] p-4 text-xs font-mono text-zinc-400 overflow-x-auto">
         <pre className="text-zinc-400">{chart.trim()}</pre>
         {caption && <p className="mt-2 text-[11px] text-zinc-500 italic">{caption}</p>}
       </div>
@@ -65,14 +65,14 @@ export function MermaidDiagram({ chart, caption }: MermaidDiagramProps) {
   }
 
   return (
-    <div className="my-6 rounded-lg border border-[#1B241F] bg-[#070908] p-5 overflow-hidden font-mono">
+    <div className="my-6 rounded-xl border border-[var(--t-border)] bg-[#0F0F0F] p-5 overflow-hidden font-mono">
       <div
         ref={containerRef}
         className="overflow-x-auto flex justify-center [&_svg]:max-w-full [&_svg]:h-auto"
         dangerouslySetInnerHTML={{ __html: svgContent }}
       />
       {caption && (
-        <p className="mt-3 text-center text-xs font-mono text-zinc-500 border-t border-[#141A17] pt-2">
+        <p className="mt-3 text-center text-xs font-mono text-zinc-500 border-t border-[#1F1F1F] pt-2">
           {caption}
         </p>
       )}

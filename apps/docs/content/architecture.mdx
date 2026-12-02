@@ -1,12 +1,14 @@
 ---
 title: "Architecture"
-description: "End-to-end distributed architecture of Zyvan: Ingestion Plane, PostgreSQL transactional outbox, RabbitMQ DLX delay engine, and Worker fleet."
+description: "End-to-end distributed architecture of Zyvan: Ingestion Plane, PostgreSQL transactional outbox, RabbitMQ DLX delay tiers, and Worker fleet."
 category: "UNDER THE HOOD"
 order: 1
 readTime: "6 min"
 ---
 
-Zyvan decouples fast HTTP event ingestion from slow, unpredictable downstream webhook receivers using a transactional outbox and RabbitMQ delay queues.
+Zyvan decouples fast HTTP event ingestion from slow, unpredictable downstream webhook receivers using a **PostgreSQL Transactional Outbox** and **$O(1)$ RabbitMQ DLX delay queues**.
+
+<ArchitectureDiagram />
 
 ---
 
@@ -32,10 +34,23 @@ graph TD
 
 | Subsystem | Stack | Responsibility | Target SLA |
 | :--- | :--- | :--- | :--- |
-| **Ingestion Plane** | Node.js, TypeScript, Fastify | Validates auth, enforces tenant rate limits, commits event + outbox + 24h idempotency index. | `< 25ms` P95 |
-| **System of Record** | PostgreSQL 16 (Prisma) | Stores projects, tenants, AES-256-GCM encrypted secrets, immutable events, deliveries, and attempts. | Acid Durable |
-| **Message Broker** | RabbitMQ (Direct + TTL/DLX) | Coordinates worker delivery jobs and scheduled retry tiers with zero database polling. | Constant-time |
-| **Delivery Plane** | Stateless Worker Fleet | Enforces per-tenant semaphores, pins resolved public IPs, signs payloads, and executes bounded HTTP calls. | Horizontal scale |
+| **Ingestion Plane** | Node.js, TypeScript, Fastify | Validates Bearer/session auth, checks 24h idempotency index, persists Event + OutboxMessage atomically. | `< 25ms` P95 |
+| **System of Record** | PostgreSQL 16 (Prisma) | Stores projects, tenants, AES-256-GCM encrypted secrets, immutable events, deliveries, and HTTP attempt logs. | ACID Durable |
+| **Message Broker** | RabbitMQ (Direct + TTL/DLX) | Routes worker delivery tasks and schedules full-jitter retries with zero DB polling. | Constant-time |
+| **Delivery Plane** | Stateless Worker Fleet | Acquires per-tenant concurrency semaphores, pins verified public IPs, signs raw payloads, enforces 15s cap. | Horizontal scale |
+
+---
+
+## Delay Queue Topology (Zero Database Polling)
+
+When a delivery encounters `429`, `5xx`, or a transport timeout, the worker routes it into the appropriate **RabbitMQ TTL + Dead-Letter Exchange (DLX)** tier without scanning SQL tables:
+
+| Tier | Nominal Delay | Full Jitter Range | Target Behavior |
+| :--- | :--- | :--- | :--- |
+| Attempt 2 | `5s` | `0s – 5s` | Immediate hiccup / rolling pod restart recovery |
+| Attempt 3 | `30s` | `0s – 30s` | Brief upstream spike or `Retry-After` cool-down |
+| Attempt 4 | `5m` | `0s – 5m` | Transient regional outage or DB failover |
+| Attempt 5 | `30m – 2h` | `0s – 2h` | Extended customer outage before [Dead-Letter Queue](/reliability/dlq) |
 
 ---
 
@@ -52,6 +67,6 @@ erDiagram
     DELIVERY ||--o{ ATTEMPT : logs
 ```
 
-- **Events** map `1 -> N` to **Deliveries** (one per matching active destination) and `1 -> M` to immutable **Attempts**.
-- **Outbox Messages** guarantee zero lost events even if the RabbitMQ broker blips during ingestion.
-- **Per-Tenant Leases** keep noisy customers isolated from starving healthy workspaces.
+- **Database Idempotency**: Partial unique index over `(project_id, idempotency_key)` guarantees exactly-once event ingestion for 24 hours without Redis eviction races.
+- **Transactional Outbox**: Even if RabbitMQ restarts mid-request, committed outbox messages are swept cleanly with zero dropped events.
+- **Per-Tenant Leases**: Customer semaphores isolate noisy neighbors from slowing down other workspaces.

@@ -12,7 +12,9 @@ import { MdxRenderer } from '@/components/mdx/MdxRenderer';
 import { TableOfContents } from '@/components/layout/TableOfContents';
 import { ReadingProgress } from '@/components/layout/ReadingProgress';
 import { PageActionsBar, PageFeedback } from '@/components/layout/PageActionsBar';
+import { BackLinkButton } from '@/components/layout/BackLinkButton';
 import { SITE_CONFIG } from '@/lib/constants';
+import { detectSectionFromPathname } from '@/lib/navigation';
 
 interface PageProps {
   params: Promise<{ slug: string[] }>;
@@ -68,27 +70,36 @@ export default async function DocPage({ params }: PageProps) {
   const { prev, next } = getAdjacentDocs(doc.slug);
   const category =
     doc.frontmatter.sidebar?.group || doc.frontmatter.category || 'Documentation';
+  const sectionKey = detectSectionFromPathname(`/${doc.slug}`);
+  const sectionRootHref =
+    sectionKey === 'api' ? '/api' : sectionKey === 'guides' ? '/guides' : '/';
+  const sectionLabel =
+    sectionKey === 'api' ? 'API Reference' : sectionKey === 'guides' ? 'Guides' : 'Docs';
 
   return (
     <>
       <ReadingProgress />
       <div className="flex w-full justify-center gap-6 xl:gap-10 font-sans">
         <div className="min-w-0 w-full max-w-[780px] mx-auto flex-1 px-5 sm:px-8 lg:px-10 py-8 sm:py-10">
-          {/* Breadcrumb + Reading Time */}
-          <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[var(--t-muted)] mb-4">
-            <nav aria-label="Breadcrumbs" className="flex items-center gap-1.5">
-              <Link href="/" className="hover:text-[var(--t-text)] transition-colors">
-                Docs
-              </Link>
-              <ChevronRight className="w-3.5 h-3.5 text-[var(--t-muted-dim)]" />
-              <span>{category}</span>
-              <ChevronRight className="w-3.5 h-3.5 text-[var(--t-muted-dim)]" />
-              <span className="text-[var(--t-green)] font-medium truncate">
-                {doc.frontmatter.title}
-              </span>
-            </nav>
+          {/* Back Button + Breadcrumb + Reading Time */}
+          <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--t-muted)] mb-5">
+            <div className="flex flex-wrap items-center gap-3 min-w-0">
+              <BackLinkButton fallbackHref={sectionRootHref} />
 
-            <div className="flex items-center gap-1 font-mono text-[var(--t-muted-dim)]">
+              <nav aria-label="Breadcrumbs" className="flex items-center gap-1.5 min-w-0">
+                <Link href={sectionRootHref} className="hover:text-[var(--t-text)] transition-colors">
+                  {sectionLabel}
+                </Link>
+                <ChevronRight className="w-3.5 h-3.5 text-[var(--t-muted-dim)] shrink-0" />
+                <span className="truncate">{category}</span>
+                <ChevronRight className="w-3.5 h-3.5 text-[var(--t-muted-dim)] shrink-0" />
+                <span className="text-[var(--t-green)] font-medium truncate">
+                  {doc.frontmatter.title}
+                </span>
+              </nav>
+            </div>
+
+            <div className="flex items-center gap-1 font-mono text-[var(--t-muted-dim)] shrink-0">
               <Clock className="w-3.5 h-3.5" />
               <span>{doc.readingTime}</span>
             </div>
@@ -129,7 +140,7 @@ export default async function DocPage({ params }: PageProps) {
           >
             {prev ? (
               <Link
-                href={`/${prev.slug}`}
+                href={prev.slug ? `/${prev.slug}` : '/'}
                 className="flex flex-col rounded-xl border border-[var(--t-border)] bg-[var(--t-surface)] p-4 text-left hover:border-[var(--t-active-border)] hover:bg-[var(--t-elevated)] transition-all group"
               >
                 <span className="flex items-center gap-1 text-xs text-[var(--t-muted)] mb-1">
