@@ -1,0 +1,95 @@
+---
+title: "5-Min Quickstart"
+description: "Go from zero to your first verified, idempotent webhook delivery in under 5 minutes using @zyvan/sdk or cURL."
+category: "GET STARTED"
+order: 1
+readTime: "4 min"
+---
+
+Send and verify your first production webhook delivery in under five minutes.
+
+---
+
+## Step-by-Step Onboarding
+
+<Steps>
+  <Step number={1} title="Obtain your API Key" badge="Auth">
+    Sign in to your Zyvan Console and open **API Keys**. Generate a project-scoped secret key (`zyvan_live_...` for production or `zyvan_test_...` for sandbox workflows).
+
+    <Callout type="security" title="Keep your API Key Secret">
+      Never expose `zyvan_live_...` secrets in browser code or commit them to source control. Load keys from `process.env.ZYVAN_API_KEY`.
+    </Callout>
+  </Step>
+
+  <Step number={2} title="Register a Destination Endpoint" badge="Setup">
+    A **Destination** defines the HTTPS receiver URL, subscribed event patterns, and HMAC signing secret (`whsec_...`).
+
+```bash
+curl -X POST "https://api.zyvan.dev/v1/destinations" \
+  -H "Authorization: Bearer zyvan_live_99a8b7c6d5e4" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "url": "https://example.com/api/webhooks",
+    "description": "Orders Webhook Receiver",
+    "rate_limit": 100,
+    "event_types": ["order.*"]
+  }'
+```
+
+    Don't have a public receiver URL yet? Create an instant URL in the [Webhook Sandbox Inbox](/tools/webhook-inbox) or run `zyvan listen` via the [Zyvan CLI](/sdks/cli).
+  </Step>
+
+  <Step number={3} title="Dispatch an Event" badge="Dispatch">
+    Ingest an event with an `Idempotency-Key`. Zyvan commits the event and outbox record transactionally to PostgreSQL, returns `202 Accepted`, and fans out signed deliveries immediately.
+
+    <CodeTabs
+      tabs={[
+        {
+          label: "TypeScript / Node.js",
+          language: "typescript",
+          filename: "emit.ts",
+          code: `import { ZyvanClient } from '@zyvan/sdk';
+
+const zyvan = new ZyvanClient({
+  apiKey: process.env.ZYVAN_API_KEY!,
+  projectId: 'prj_live_01H8X92M4Q',
+});
+
+const event = await zyvan.events.send({
+  type: 'order.completed',
+  idempotencyKey: 'order_evt_998124',
+  tenantId: 'cust_acme',
+  payload: {
+    order_id: 'ord_5521',
+    amount: 25000,
+    currency: 'USD',
+  },
+});
+
+console.log('Event queued:', event.event_id);`
+        },
+        {
+          label: "cURL",
+          language: "bash",
+          code: `curl -X POST "https://api.zyvan.dev/v1/events" \\
+  -H "Authorization: Bearer zyvan_live_99a8b7c6d5e4" \\
+  -H "Content-Type: application/json" \\
+  -H "Idempotency-Key: order_evt_998124" \\
+  -d '{
+    "type": "order.completed",
+    "tenant_id": "cust_acme",
+    "data": {
+      "order_id": "ord_5521",
+      "amount": 25000,
+      "currency": "USD"
+    }
+  }'`
+        }
+      ]}
+    />
+  </Step>
+
+  <Step number={4} title="Verify Incoming Signatures" badge="Verify">
+    In your consumer endpoint, validate `X-Zyvan-Signature` and `X-Zyvan-Timestamp` over the raw request body using `webhooks.constructEvent()`. See [Verify Signatures](/security/signatures) or follow the [Next.js App Router](/guides/nextjs) and [Express / Node.js](/guides/express) guides.
+  </Step>
+</Steps>

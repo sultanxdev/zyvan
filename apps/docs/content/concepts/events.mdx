@@ -1,0 +1,82 @@
+---
+title: "Events & Deliveries"
+description: "Understand Zyvan's 1-to-N-to-M relational model separating immutable Events, per-destination Deliveries, and physical HTTP Attempts."
+category: "CORE CONCEPTS"
+order: 1
+readTime: "5 min"
+---
+
+A common flaw in homegrown webhook pipelines is conflating an **Event** with a **Delivery**. One business event (such as `order.completed`) frequently needs to fan out to multiple independent endpoints—your CRM, billing worker, and analytics pipeline.
+
+Zyvan enforces a strict **1-to-N-to-M** relational hierarchy:
+
+```text
+Event (1)  ───►  Deliveries (N)  ───►  Attempts (M)
+```
+
+---
+
+## Entity Hierarchy
+
+```mermaid
+graph TD
+    E["Event: order.completed<br/>id: evt_01H8X9<br/>idempotency_key: tx_ord_998124"]
+
+    E --> D1["Delivery 1: Warehouse Webhook<br/>Status: DELIVERED"]
+    E --> D2["Delivery 2: Accounting Webhook<br/>Status: RETRYING"]
+    E --> D3["Delivery 3: Analytics Webhook<br/>Status: DELIVERED"]
+
+    D1 --> A1["Attempt 1: 200 OK (38ms)"]
+    D2 --> A2["Attempt 1: 504 Timeout (10000ms)"]
+    D2 --> A3["Attempt 2: 502 Bad Gateway (412ms)"]
+    D3 --> A4["Attempt 1: 200 OK (55ms)"]
+```
+
+---
+
+## 1. Events (Immutable Ingestion Record)
+
+Once committed via `POST /v1/events`, an **Event** is immutable and stored alongside an atomic PostgreSQL transactional outbox record.
+
+| Field | Type | Description |
+| :--- | :--- | :--- |
+| `id` | `string` | Unique identifier (e.g. `evt_01H8X9...`). |
+| `project_id` | `string` | Parent project environment scope (`prj_...`). |
+| `tenant_id` | `string?` | Optional customer partition ID for concurrency caps. |
+| `type` | `string` | Domain event name (e.g. `order.completed`, `invoice.paid`). |
+| `idempotency_key` | `string` | Client deduplication key enforced by a 24h unique index. |
+| `data` | `JSON` | Arbitrary payload up to 256KB. |
+| `created_at` | `timestamp` | UTC ingestion timestamp. |
+
+---
+
+## 2. Deliveries (Isolated Fan-Out Jobs)
+
+For every active [Destination](/concepts/destinations) whose `eventTypes` pattern matches the event, Zyvan spawns an independent **Delivery** job. Each delivery has its own retry state machine so a slow endpoint never blocks healthy endpoints.
+
+```mermaid
+stateDiagram-v2
+    [*] --> PENDING: Event Ingested & Delivery Created
+    PENDING --> PROCESSING: Worker Leases Job
+    PROCESSING --> DELIVERED: 2xx Success Received
+    PROCESSING --> RETRYING: 429, 5xx, or Timeout (Attempts < Max)
+    RETRYING --> PROCESSING: Delay Queue TTL Expires
+    PROCESSING --> DEAD_LETTER: Attempts Exhausted
+    PROCESSING --> FAILED: Non-retryable 4xx Error
+    DEAD_LETTER --> PENDING: Manual or API Replay
+    DELIVERED --> [*]
+    FAILED --> [*]
+```
+
+- <StatusBadge status="delivered" label="DELIVERED" />: Downstream responded `2xx`. Delivery is complete.
+- <StatusBadge status="retrying" label="RETRYING" />: Transient `429`, `5xx`, or network timeout scheduled in RabbitMQ DLX.
+- <StatusBadge status="queued" label="PENDING" />: Waiting in queue or replay state.
+- <StatusBadge status="processing" label="PROCESSING" />: Worker HTTP dispatch currently in flight.
+- <StatusBadge status="dead_letter" label="DEAD_LETTER" />: Retry budget exhausted and archived in the [Dead-Letter Queue](/reliability/dlq).
+- <StatusBadge status="failed" label="FAILED" />: Non-retryable `4xx` response or disabled destination.
+
+---
+
+## 3. Delivery Guarantees
+
+Zyvan provides **at-least-once delivery** via transactional outbox persistence before acknowledging `202 Accepted`. Because transient timeouts after a receiver writes state can still trigger a retry, consumers should deduplicate using `event.id` or `idempotency_key` alongside verifying signatures via [Verify Signatures](/security/signatures).

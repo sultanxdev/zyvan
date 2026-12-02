@@ -1,0 +1,67 @@
+---
+title: "AI Setup (llms.txt)"
+description: "Connect Cursor, Claude Code, ChatGPT, and Antigravity directly to Zyvan documentation using llms.txt, Copy AI Prompt, and OpenAPI 3.1."
+category: "GET STARTED"
+order: 2
+readTime: "3 min"
+---
+
+Zyvan ships first-class machine-readable documentation endpoints designed for coding assistants like **Cursor**, **Claude Code**, **ChatGPT**, and **Antigravity**. Instead of guessing webhook patterns, point your assistant directly at live specs.
+
+---
+
+## Standard LLM Endpoints
+
+<Cards columns={2}>
+  <Card title="/docs/llms.txt" href="/tools/api-explorer" badge="Index" icon="book">
+    Compact directory listing every guide, SDK resource, developer tool, and key API invariants.
+  </Card>
+  <Card title="/docs/llms-full.txt" href="/quickstart" badge="Full Corpus" icon="terminal">
+    Complete single-file Markdown concatenation of every documentation page for deep context windows.
+  </Card>
+</Cards>
+
+```bash
+# Structured docs index
+curl -s http://localhost:3001/docs/llms.txt
+
+# Full Markdown documentation corpus
+curl -s http://localhost:3001/docs/llms-full.txt
+
+# Live OpenAPI 3.1 machine schema
+curl -s http://localhost:4000/openapi.json
+```
+
+---
+
+## Using "Copy Markdown" & "Open" on Any Page
+
+Every documentation page includes a **Copy Markdown** and **Open** menu next to its title:
+
+<Steps>
+  <Step number={1} title="Open Any Guide or API Page" badge="Context">
+    Navigate to the resource you are implementing—for example [Events](/api/events) or [Next.js App Router](/guides/nextjs).
+  </Step>
+
+  <Step number={2} title="Copy AI Prompt" badge="Prompt">
+    Open the **Open** menu and select **Copy AI prompt** to wrap the page Markdown alongside canonical Zyvan contracts (`zyvan_live_...` keys, `POST /v1/events`, and `webhooks.constructEvent`) and your active connected project ID.
+  </Step>
+
+  <Step number={3} title="Paste into Your Editor" badge="Generate">
+    Paste directly into Cursor, Claude Code, or Antigravity (or press `Ctrl+I` on any docs page) to generate accurate `@zyvan/sdk` handlers.
+  </Step>
+</Steps>
+
+---
+
+## Project Rules Snippet (`.cursorrules`)
+
+Add these invariants to your repository rules so coding assistants always generate current `@zyvan/sdk` code:
+
+```text
+When integrating Zyvan webhooks in this repository:
+1. Authenticate machine calls with Authorization: Bearer zyvan_live_... or zyvan_test_...
+2. Ingest events via POST /v1/events with body { type, idempotency_key, tenant_id?, data, headers? }
+3. Use @zyvan/sdk (ZyvanClient, zyvan.events.send, webhooks.constructEvent, zyvan.deadLetters.replay)
+4. Inspect live contracts at /openapi.json and docs context at /docs/llms.txt.
+```
