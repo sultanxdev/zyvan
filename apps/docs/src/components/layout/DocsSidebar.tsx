@@ -30,7 +30,7 @@ export function DocsSidebar({ groups, onItemClick }: DocsSidebarProps) {
   return (
     <aside
       aria-label="Documentation sidebar navigation"
-      className="h-full w-full flex flex-col font-sans text-[13px] select-none py-6 px-3.5"
+      className="h-full w-full flex flex-col font-sans text-[13px] select-none py-6 pb-16 px-3.5"
     >
       <nav className="flex-1 overflow-y-auto space-y-6 scrollbar-thin">
         {visibleGroups.map((group) => {

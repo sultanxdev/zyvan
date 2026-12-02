@@ -24,10 +24,10 @@ function createHeading(level: 1 | 2 | 3 | 4) {
     const id = props.id || slugify(text);
 
     const baseClasses = {
-      1: 'text-2xl sm:text-3xl font-medium tracking-tight text-[var(--t-heading)] mb-4 mt-8 first:mt-0 font-heading',
-      2: 'text-xl sm:text-2xl font-medium tracking-tight text-[var(--t-heading)] mb-3 mt-10 border-b border-[var(--t-border)] pb-2.5 font-heading group flex items-center gap-2',
-      3: 'text-base sm:text-lg font-medium text-[var(--t-heading)] mb-2 mt-8 font-heading group flex items-center gap-2',
-      4: 'text-sm sm:text-base font-medium text-[var(--t-heading)] mb-2 mt-6 font-heading',
+      1: 'text-2xl sm:text-3xl font-medium tracking-tight text-[var(--t-heading)] mb-4 mt-8 first:mt-0 font-heading [&_code]:text-[0.85em] [&_code]:font-mono',
+      2: 'text-xl sm:text-2xl font-medium tracking-tight text-[var(--t-heading)] mb-3 mt-10 border-b border-[var(--t-border)] pb-2.5 font-heading group flex flex-wrap items-center gap-2 [&_code]:text-[0.82em] [&_code]:font-mono',
+      3: 'text-base sm:text-lg font-medium text-[var(--t-heading)] mb-2 mt-8 font-heading group flex flex-wrap items-center gap-2 [&_code]:text-[0.85em] [&_code]:font-mono',
+      4: 'text-sm sm:text-base font-medium text-[var(--t-heading)] mb-2 mt-6 font-heading [&_code]:text-[0.88em]',
     };
 
     const Tag = `h${level}` as 'h1' | 'h2' | 'h3' | 'h4';
@@ -135,7 +135,7 @@ const htmlComponents = {
   code: ({ children, className, ...props }: React.HTMLAttributes<HTMLElement>) => {
     return (
       <code
-        className="rounded bg-[var(--t-elevated)] border border-[var(--t-border)] px-1.5 py-0.5 text-[13px] text-[var(--t-green)] font-mono"
+        className="rounded-md bg-[var(--t-elevated)] border border-[var(--t-border)] px-1.5 py-0.5 text-[0.85em] text-[var(--t-heading)] font-mono"
         {...props}
       >
         {children}

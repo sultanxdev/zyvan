@@ -51,79 +51,84 @@ export function DocsHeader({
   return (
     <header className="sticky top-0 z-40 w-full border-b border-[var(--t-border)] bg-[var(--t-bg)]/95 backdrop-blur-md font-sans">
       <div className="mx-auto flex xl:grid xl:grid-cols-[1fr_auto_1fr] h-14 max-w-[1440px] items-center justify-between gap-4 px-4 sm:px-6">
-        {/* Left: Mobile toggle + Logo */}
-        <div className="flex items-center gap-2.5 shrink-0 xl:justify-self-start">
-          <button
-            type="button"
-            onClick={onToggleMobileNav}
-            aria-label="Toggle navigation menu"
-            className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--t-border)] bg-[var(--t-surface)] text-[var(--t-muted)] hover:text-[var(--t-text)] lg:hidden cursor-pointer"
-          >
-            {isMobileNavOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
-          </button>
+        {/* Left: Mobile toggle + Logo + Primary Section Tabs */}
+        <div className="flex items-center gap-5 min-w-0 xl:justify-self-start">
+          <div className="flex items-center gap-2.5 shrink-0">
+            <button
+              type="button"
+              onClick={onToggleMobileNav}
+              aria-label="Toggle navigation menu"
+              className="flex h-8 w-8 items-center justify-center rounded-lg border border-[var(--t-border)] bg-[var(--t-surface)] text-[var(--t-muted)] hover:text-[var(--t-text)] lg:hidden cursor-pointer"
+            >
+              {isMobileNavOpen ? <X className="w-4 h-4" /> : <Menu className="w-4 h-4" />}
+            </button>
 
-          <Link href="/" className="flex items-center gap-2.5 group shrink-0">
-            <div className="h-6 w-6 overflow-hidden rounded-md border border-[var(--t-border)] bg-black shrink-0">
-              <img
-                src={`${DOCS_BASE_PATH}/logo.png`}
-                alt="Zyvan logo"
-                className="h-full w-full object-cover"
-              />
-            </div>
-            <span className="font-heading font-medium text-[15px] text-[var(--t-heading)] tracking-tight lowercase">
-              zyvan
-            </span>
-          </Link>
+            <Link href="/" className="flex items-center gap-2.5 group shrink-0">
+              <div className="h-6 w-6 overflow-hidden rounded-md border border-[var(--t-border)] bg-black shrink-0">
+                <img
+                  src={`${DOCS_BASE_PATH}/logo.png`}
+                  alt="Zyvan logo"
+                  className="h-full w-full object-cover"
+                />
+              </div>
+              <span className="font-heading font-medium text-[15px] text-[var(--t-heading)] tracking-tight lowercase">
+                zyvan
+              </span>
+            </Link>
+          </div>
+
+          <span className="hidden lg:block h-4 w-px bg-[var(--t-border)] shrink-0" aria-hidden="true" />
+
+          <nav
+            aria-label="Documentation sections"
+            className="hidden lg:flex items-center gap-6 h-14 shrink-0"
+          >
+            {DOC_SECTIONS.map((section) => {
+              const isActive = activeSection === section.key;
+              return (
+                <Link
+                  key={section.key}
+                  href={section.href}
+                  className={`relative flex items-center h-full text-[13px] font-medium transition-colors whitespace-nowrap ${
+                    isActive
+                      ? 'text-[var(--t-heading)]'
+                      : 'text-[var(--t-muted)] hover:text-[var(--t-text)]'
+                  }`}
+                >
+                  <span>{section.label}</span>
+                  {isActive && (
+                    <motion.span
+                      layoutId="triggerHeaderTabLine"
+                      transition={{ type: 'spring', stiffness: 460, damping: 36 }}
+                      className="absolute bottom-0 left-0 right-0 h-[2px] bg-[var(--t-green)] rounded-full"
+                    />
+                  )}
+                </Link>
+              );
+            })}
+          </nav>
         </div>
 
-        {/* Center: Primary Navigation Tabs */}
-        <nav
-          aria-label="Documentation sections"
-          className="hidden lg:flex lg:flex-1 lg:justify-center xl:flex-none xl:justify-self-center items-center gap-8 h-14"
-        >
-          {DOC_SECTIONS.map((section) => {
-            const isActive = activeSection === section.key;
-            return (
-              <Link
-                key={section.key}
-                href={section.href}
-                className={`relative flex items-center h-full text-[13px] font-medium transition-colors whitespace-nowrap ${
-                  isActive
-                    ? 'text-[var(--t-heading)]'
-                    : 'text-[var(--t-muted)] hover:text-[var(--t-text)]'
-                }`}
-              >
-                <span>{section.label}</span>
-                {isActive && (
-                  <motion.span
-                    layoutId="triggerHeaderTabLine"
-                    transition={{ type: 'spring', stiffness: 460, damping: 36 }}
-                    className="absolute bottom-0 left-0 right-0 h-[2px] bg-[var(--t-green)] rounded-full"
-                  />
-                )}
-              </Link>
-            );
-          })}
-        </nav>
-
-        {/* Right: Search Pill + Account CTA + GitHub & Theme */}
-        <div className="flex items-center gap-2.5 shrink-0 xl:justify-self-end">
+        {/* Center: Search Pill */}
+        <div className="flex items-center justify-center xl:justify-self-center">
           <button
             type="button"
             onClick={onOpenSearch}
             aria-label="Search documentation (Ctrl+K)"
-            className="flex items-center justify-between gap-2 w-9 sm:w-44 xl:w-56 h-8 rounded-lg border border-[var(--t-border)] bg-[var(--t-surface)] px-2.5 text-xs text-[var(--t-muted)] hover:border-[var(--t-muted-dim)] hover:text-[var(--t-text)] transition-colors cursor-pointer"
+            className="flex items-center justify-between gap-2 w-9 sm:w-56 md:w-64 lg:w-56 xl:w-72 h-8 rounded-lg border border-[var(--t-border)] bg-[var(--t-surface)] px-2.5 text-xs text-[var(--t-muted)] hover:border-[var(--t-muted-dim)] hover:text-[var(--t-text)] transition-colors cursor-pointer"
           >
             <span className="flex items-center gap-2 min-w-0">
               <Search className="w-3.5 h-3.5 shrink-0" />
-              <span className="hidden sm:inline truncate">Search</span>
+              <span className="hidden sm:inline truncate">Search docs...</span>
             </span>
-            <kbd className="hidden sm:inline-flex items-center rounded border border-[var(--t-border)] bg-[var(--t-bg)] px-1.5 py-0.5 text-[10px] font-mono text-[var(--t-muted-dim)]">
+            <kbd className="hidden sm:inline-flex items-center rounded border border-[var(--t-border)] bg-[var(--t-bg)] px-1.5 py-0.5 text-[10px] font-mono text-[var(--t-muted-dim)] shrink-0">
               Ctrl K
             </kbd>
           </button>
+        </div>
 
-          {/* Main Account Connection Slot */}
+        {/* Right: Single Account CTA + GitHub & Theme */}
+        <div className="flex items-center gap-2 shrink-0 xl:justify-self-end">
           {isAuthenticated && user ? (
             <div className="flex items-center gap-2">
               {projects.length > 0 && activeProject && (
@@ -148,36 +153,28 @@ export function DocsHeader({
               <a
                 href={DOCS_LINKS.dashboard}
                 title={`Connected as ${user.email}`}
-                className="inline-flex items-center gap-1.5 h-8 rounded-lg bg-[var(--t-heading)] px-3 text-xs font-medium text-[var(--t-bg)] hover:opacity-90 transition-opacity"
+                className="inline-flex items-center gap-1.5 h-8 rounded-lg border border-[var(--t-border)] bg-[var(--t-surface)] px-2.5 text-xs font-medium text-[var(--t-heading)] hover:border-[var(--t-active-border)] hover:bg-[var(--t-elevated)] transition-colors whitespace-nowrap"
               >
-                <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[var(--t-green)] text-[10px] font-bold text-black">
+                <span className="inline-flex h-4 w-4 items-center justify-center rounded-full bg-[var(--t-active-bg)] border border-[var(--t-active-border)] text-[10px] font-semibold text-[var(--t-green)]">
                   {(user.name || user.email || 'U').charAt(0).toUpperCase()}
                 </span>
-                <span className="hidden md:inline">Dashboard</span>
-                <ChevronRight className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Dashboard</span>
+                <ChevronRight className="w-3.5 h-3.5 text-[var(--t-muted)]" />
               </a>
             </div>
           ) : (
-            <div className="flex items-center gap-1.5">
-              <a
-                href={DOCS_LINKS.login}
-                className="hidden lg:inline-flex items-center h-8 rounded-lg px-2.5 text-xs font-medium text-[var(--t-muted)] hover:text-[var(--t-heading)] transition-colors whitespace-nowrap"
-              >
-                Sign in
-              </a>
-              <a
-                href={DOCS_LINKS.dashboard}
-                className="hidden sm:inline-flex items-center gap-1 h-8 rounded-lg bg-[var(--t-heading)] px-3 text-xs font-medium text-[var(--t-bg)] hover:opacity-90 transition-opacity whitespace-nowrap"
-              >
-                <span>Dashboard</span>
-                <ChevronRight className="w-3.5 h-3.5" />
-              </a>
-            </div>
+            <a
+              href={DOCS_LINKS.login}
+              className="hidden sm:inline-flex items-center gap-1 h-8 rounded-lg border border-[var(--t-border)] bg-[var(--t-surface)] px-3 text-xs font-medium text-[var(--t-text)] hover:text-[var(--t-heading)] hover:border-[var(--t-active-border)] hover:bg-[var(--t-elevated)] transition-colors whitespace-nowrap"
+            >
+              <span>Sign in</span>
+              <ChevronRight className="w-3.5 h-3.5 text-[var(--t-muted)]" />
+            </a>
           )}
 
-          <span className="hidden sm:block h-4 w-px bg-[var(--t-border)]" aria-hidden="true" />
+          <span className="hidden sm:block h-4 w-px bg-[var(--t-border)] mx-0.5" aria-hidden="true" />
 
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-0.5">
             <a
               href={DOCS_LINKS.github}
               target="_blank"
