@@ -26,8 +26,8 @@ const CONTENT_DIR = path.resolve(__dirname, '../../content');
 describe('Documentation Contract & Integrity Suite', () => {
   const mdxFiles = getMdxFiles(CONTENT_DIR);
 
-  it('found all expected documentation MDX files (>30 pages)', () => {
-    expect(mdxFiles.length).toBeGreaterThanOrEqual(30);
+  it('found the exact 25 MDX documentation files (26 total pages with /docs)', () => {
+    expect(mdxFiles.length).toBe(25);
   });
 
   describe('1. Frontmatter Validation', () => {
@@ -62,6 +62,8 @@ describe('Documentation Contract & Integrity Suite', () => {
     // Collect all valid slugs in content and App Router tool pages
     const validSlugs = new Set<string>();
     validSlugs.add('/'); // Root landing page
+    validSlugs.add('/api'); // API Reference index redirect
+    validSlugs.add('/guides'); // Guides index redirect
 
     const toolsDir = path.resolve(__dirname, '../app/tools');
     if (fs.existsSync(toolsDir)) {
@@ -257,18 +259,41 @@ describe('Documentation Contract & Integrity Suite', () => {
       expect(violations).toEqual([]);
     });
 
-    it('exposes complete platform documentation pages including CLI, AI/LLMs, Usage & Billing/Sandbox, and llms.txt routes', () => {
+    it('exposes the structured 26-page documentation architecture, CLI, AI/LLMs, Sandbox API, Guides, and llms.txt routes', () => {
       for (const mdxSlug of [
-        'getting-started/ai-and-llms',
+        'quickstart',
+        'ai-setup',
+        'concepts/events',
+        'concepts/destinations',
+        'concepts/tenants',
+        'concepts/idempotency',
+        'security/signatures',
+        'reliability/retries',
+        'reliability/dlq',
+        'reliability/timeouts',
+        'sdks/node',
         'sdks/cli',
-        'guides/local-development',
-        'api-reference/usage-and-audit',
-        'api-reference/billing-and-sandbox',
+        'architecture',
+        'api/authentication',
+        'api/errors',
+        'api/events',
+        'api/deliveries',
+        'api/destinations',
+        'api/tenants',
+        'api/dlq',
+        'api/sandbox',
+        'guides/nextjs',
+        'guides/express',
+        'guides/multi-tenant',
+        'guides/dlq-recovery',
       ]) {
         expect(fs.existsSync(path.join(CONTENT_DIR, `${mdxSlug}.mdx`))).toBe(true);
       }
 
       for (const appRoute of [
+        '../app/page.tsx',
+        '../app/api/page.tsx',
+        '../app/guides/page.tsx',
         '../app/tools/api-explorer/page.tsx',
         '../app/tools/signature-debugger/page.tsx',
         '../app/tools/webhook-inbox/page.tsx',

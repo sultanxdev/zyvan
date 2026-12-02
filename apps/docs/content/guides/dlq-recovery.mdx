@@ -1,0 +1,84 @@
+---
+title: "DLQ Recovery"
+description: "Playbook for diagnosing exhausted Dead-Letter Queue deliveries, validating endpoint health, and executing idempotent bulk replays."
+category: "PRODUCTION"
+order: 2
+readTime: "4 min"
+---
+
+When a customer's webhook endpoint goes offline longer than its retry budget, failed deliveries transition to `DEAD_LETTER` in the **Dead-Letter Queue (DLQ)**. Follow this playbook to recover missed webhooks cleanly once the endpoint is back online.
+
+---
+
+## Recovery Playbook
+
+<Steps>
+  <Step number={1} title="Inspect Open Dead Letters" badge="Triage">
+    List open items filtered by destination or check aggregated triage metrics:
+    ```bash
+    zyvan dlq list --status open
+    ```
+  </Step>
+
+  <Step number={2} title="Verify Destination Health" badge="Probe">
+    Send a single signed `endpoint.ping` probe before draining hundreds of queued deliveries:
+    ```bash
+    curl -X POST https://api.zyvan.dev/v1/destinations/dst_01H8X92M4Q01/test \
+      -H "Authorization: Bearer zyvan_live_99f2e718b..."
+    ```
+  </Step>
+
+  <Step number={3} title="Trigger Atomic Replay" badge="Recover">
+    Replay an individual item or run a rate-paced bulk replay guarded by `Idempotency-Key`. Historical failed attempts remain preserved in the audit timeline.
+  </Step>
+</Steps>
+
+---
+
+## SDK & CLI Examples
+
+<CodeTabs
+  tabs={[
+    {
+      label: "TypeScript SDK",
+      language: "typescript",
+      filename: "recover-dlq.ts",
+      code: `import { ZyvanClient } from '@zyvan/sdk';
+
+const zyvan = new ZyvanClient({
+  apiKey: process.env.ZYVAN_API_KEY!,
+});
+
+// Single delivery replay
+await zyvan.deadLetters.replay('del_01H8X92M4Q892', {
+  idempotencyKey: 'replay_del_01H8X92M4Q892',
+});
+
+// Rate-paced bulk replay for an outage window
+const summary = await zyvan.deadLetters.replayBulk(
+  {
+    filter: {
+      destinationId: 'dst_01H8X92M4Q01',
+      from: new Date(Date.now() - 3600 * 1000).toISOString(),
+    },
+    limit: 250,
+  },
+  { idempotencyKey: 'bulk_replay_outage_window' }
+);
+
+console.log('Replayed count:', summary);`
+    },
+    {
+      label: "cURL",
+      language: "bash",
+      code: `curl -X POST "https://api.zyvan.dev/v1/dead-letters/replay-bulk" \\
+  -H "Authorization: Bearer zyvan_live_99f2e718b..." \\
+  -H "Idempotency-Key: bulk_replay_outage_window" \\
+  -H "Content-Type: application/json" \\
+  -d '{
+    "destinationId": "dst_01H8X92M4Q01",
+    "limit": 250
+  }'`
+    }
+  ]}
+/>

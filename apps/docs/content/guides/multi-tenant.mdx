@@ -1,0 +1,55 @@
+---
+title: "Multi-Tenant Quotas"
+description: "Configure customer concurrency caps, dynamic rate limits, and tenant pausing to prevent noisy-neighbor saturation."
+category: "PRODUCTION"
+order: 1
+readTime: "4 min"
+---
+
+In multi-tenant SaaS platforms, allowing every customer to configure webhook destinations creates uneven bursts. If one customer bursts 50,000 events or suffers a 10-second timeout outage, shared workers saturate without **Tenant Isolation Envelopes**.
+
+---
+
+## 1. Provision Per-Customer Limits
+
+```typescript
+import { ZyvanClient } from '@zyvan/sdk';
+
+const zyvan = new ZyvanClient({
+  apiKey: process.env.ZYVAN_API_KEY!,
+  projectId: 'prj_live_01H8X92M4Q',
+});
+
+await zyvan.tenants.create({
+  externalId: 'cust_enterprise_acme',
+  name: 'Acme Global Operations',
+  concurrencyLimit: 25, // Max 25 concurrent HTTP requests in flight
+  rateLimit: 500,       // Max 500 requests/second
+});
+```
+
+---
+
+## 2. Tag Every Event with `tenantId`
+
+```typescript
+await zyvan.events.send({
+  type: 'invoice.paid',
+  tenantId: 'cust_enterprise_acme',
+  idempotencyKey: `inv_${invoice.id}_paid`,
+  payload: { invoiceId: invoice.id, total: invoice.total },
+});
+```
+
+---
+
+## 3. Pause a Failing Tenant Safely
+
+If a specific customer's webhook endpoint is down or returning persistent errors during maintenance, pause deliveries strictly for that tenant without delaying anyone else:
+
+```bash
+curl -X PATCH "https://api.zyvan.dev/v1/tenants/cust_enterprise_acme" \
+  -H "Authorization: Bearer zyvan_live_99f2e718b..." \
+  -H "Content-Type: application/json" \
+  -d '{ "status": "PAUSED" }'
+```
