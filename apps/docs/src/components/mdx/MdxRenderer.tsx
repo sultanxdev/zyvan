@@ -15,18 +15,31 @@ function slugify(text: string): string {
     .replace(/-+/g, '-');
 }
 
+function extractHeadingText(node: React.ReactNode): string {
+  if (typeof node === 'string' || typeof node === 'number') {
+    return String(node);
+  }
+  if (Array.isArray(node)) {
+    return node.map(extractHeadingText).join('');
+  }
+  if (React.isValidElement<{ children?: React.ReactNode }>(node)) {
+    return extractHeadingText(node.props.children);
+  }
+  return '';
+}
+
 function createHeading(level: 1 | 2 | 3 | 4) {
   const HeadingComponent = ({
     children,
     ...props
   }: React.HTMLAttributes<HTMLHeadingElement>) => {
-    const text = typeof children === 'string' ? children : String(children || '');
+    const text = extractHeadingText(children).trim();
     const id = props.id || slugify(text);
 
     const baseClasses = {
       1: 'text-2xl sm:text-3xl font-medium tracking-tight text-[var(--t-heading)] mb-4 mt-8 first:mt-0 font-heading [&_code]:text-[0.85em] [&_code]:font-mono',
-      2: 'text-xl sm:text-2xl font-medium tracking-tight text-[var(--t-heading)] mb-3 mt-10 border-b border-[var(--t-border)] pb-2.5 font-heading group flex flex-wrap items-center gap-2 [&_code]:text-[0.82em] [&_code]:font-mono',
-      3: 'text-base sm:text-lg font-medium text-[var(--t-heading)] mb-2 mt-8 font-heading group flex flex-wrap items-center gap-2 [&_code]:text-[0.85em] [&_code]:font-mono',
+      2: 'text-xl sm:text-2xl font-medium tracking-tight text-[var(--t-heading)] mb-3 mt-10 border-b border-[var(--t-border)] pb-2.5 font-heading group [&_code]:text-[0.82em] [&_code]:font-mono',
+      3: 'text-base sm:text-lg font-medium text-[var(--t-heading)] mb-2 mt-8 font-heading group [&_code]:text-[0.85em] [&_code]:font-mono',
       4: 'text-sm sm:text-base font-medium text-[var(--t-heading)] mb-2 mt-6 font-heading [&_code]:text-[0.88em]',
     };
 
@@ -49,7 +62,7 @@ function createHeading(level: 1 | 2 | 3 | 4) {
               {
                 href: `#${id}`,
                 className:
-                  'opacity-0 group-hover:opacity-100 text-[#22C55E] font-mono text-sm transition-opacity no-underline focus:opacity-100',
+                  'ml-2 inline-block align-baseline opacity-0 group-hover:opacity-100 text-[var(--t-green)] font-mono text-sm transition-opacity no-underline focus:opacity-100',
                 'aria-label': `Direct link to ${text}`,
               },
               '#'
