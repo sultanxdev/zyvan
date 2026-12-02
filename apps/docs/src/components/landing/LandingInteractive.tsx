@@ -1,7 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
-import Link from 'next/link';
+import React, { useId, useState } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import {
   Check,
   Copy,
@@ -9,17 +9,18 @@ import {
   ShieldCheck,
   RotateCcw,
   Code2,
-  Cpu,
   Layers,
   Zap,
-  ArrowRight,
   Database,
   Radio,
-  Server,
   Lock,
+  Play,
+  Activity,
 } from 'lucide-react';
+import { renderHighlightedCode } from '@/lib/syntax-highlight';
 
 type PackageManager = 'pnpm' | 'npm' | 'yarn' | 'bun';
+type TraceScenario = 'happy' | 'retry' | 'dlq';
 
 interface CodeSnippet {
   id: string;
@@ -27,8 +28,8 @@ interface CodeSnippet {
   icon: React.ReactNode;
   language: string;
   filename: string;
-  code: string;
   description: string;
+  code: string;
 }
 
 const CODE_SNIPPETS: CodeSnippet[] = [
@@ -38,7 +39,7 @@ const CODE_SNIPPETS: CodeSnippet[] = [
     icon: <Zap className="w-3.5 h-3.5" />,
     language: 'typescript',
     filename: 'publish-event.ts',
-    description: 'Dispatch an event with guaranteed idempotency and multi-tenant scoping.',
+    description: 'Dispatch an event with PostgreSQL idempotency and multi-tenant scoping.',
     code: `import { ZyvanClient } from '@zyvan/sdk';
 
 const zyvan = new ZyvanClient({
@@ -46,98 +47,109 @@ const zyvan = new ZyvanClient({
   projectId: 'prj_live_01H8X92M4Q',
 });
 
-// Idempotent event publication (sub-50ms ingestion)
-const event = await zyvan.events.create({
-  eventType: 'payment.succeeded',
+// Idempotent ingestion (< 25ms P95 commit to outbox)
+const res = await zyvan.events.send({
+  type: 'payment.succeeded',
   tenantId: 'cust_acme_corp',
   idempotencyKey: 'tx_ord_998124_stripe',
   payload: {
     orderId: 'ord_998124',
     amount: 14900,
     currency: 'USD',
-    customerEmail: 'billing@acme.com',
   },
 });
 
-console.log(\`Event queued: \${event.id} (Status: \${event.status})\`);
-// Output: Event queued: evt_01J20M92... (Status: QUEUED)`,
+console.log(\`Event queued: \${res.event_id} (Status: \${res.status})\`);`,
   },
   {
     id: 'verify',
     label: 'Verify Webhook',
     icon: <ShieldCheck className="w-3.5 h-3.5" />,
     language: 'typescript',
-    filename: 'verify-signature.ts',
-    description: 'Zero-dependency HMAC-SHA256 signature verification with timing-safe comparison.',
-    code: `import { WebhookReceiver } from '@zyvan/sdk/webhooks';
-
-const receiver = new WebhookReceiver({
-  secret: process.env.ZYVAN_WEBHOOK_SECRET!,
-  toleranceSeconds: 300, // Reject requests older than 5 minutes
-});
+    filename: 'verify-webhook.ts',
+    description: 'Zero-dependency HMAC-SHA256 verification with replay window protection.',
+    code: `import { webhooks, WebhookVerificationError } from '@zyvan/sdk';
 
 export async function POST(request: Request) {
   const rawBody = await request.text();
-  const signature = request.headers.get('x-zyvan-signature');
-  const timestamp = request.headers.get('x-zyvan-timestamp');
 
   try {
-    // Constant-time signature verification prevents timing attacks
-    const event = receiver.verify({
-      rawBody,
-      signature: signature || '',
-      timestamp: timestamp || '',
+    // Supports single secret or secret[] for zero-downtime key rotation
+    const event = webhooks.constructEvent({
+      payload: rawBody,
+      headers: request.headers,
+      secret: process.env.ZYVAN_WEBHOOK_SECRET!,
+      toleranceSec: 300,
     });
 
-    console.log(\`Verified event: \${event.type} for \${event.tenant_id}\`);
-    return new Response(JSON.stringify({ received: true }), { status: 200 });
+    return Response.json({ received: true, type: event.type });
   } catch (err) {
-    return new Response('Invalid webhook signature', { status: 401 });
+    if (err instanceof WebhookVerificationError) {
+      return new Response(err.message, { status: 401 });
+    }
+    return new Response('Internal error', { status: 500 });
   }
 }`,
   },
   {
     id: 'replay',
-    label: 'Replay Dead-Letter Queue',
+    label: 'Replay DLQ',
     icon: <RotateCcw className="w-3.5 h-3.5" />,
     language: 'typescript',
     filename: 'replay-dlq.ts',
-    description: 'Atomically replay failed deliveries after fixing downstream endpoint issues.',
+    description: 'Atomically replay exhausted deliveries after downstream recovery.',
     code: `import { ZyvanClient } from '@zyvan/sdk';
 
 const zyvan = new ZyvanClient({
   apiKey: process.env.ZYVAN_API_KEY!,
-  projectId: 'prj_live_01H8X92M4Q',
 });
 
-// Replay all failed deliveries for a specific endpoint
-const result = await zyvan.dlq.replay({
-  destinationId: 'dst_analytics_hook',
-  failedAfter: new Date(Date.now() - 3600 * 1000).toISOString(),
-  limit: 100,
-});
+// Rate-paced bulk replay guarded by Idempotency-Key
+const result = await zyvan.deadLetters.replayBulk(
+  {
+    filter: {
+      destinationId: 'dst_analytics_hook',
+      from: new Date(Date.now() - 3600 * 1000).toISOString(),
+    },
+    limit: 250,
+  },
+  { idempotencyKey: 'bulk_replay_outage_recovery' }
+);
 
-console.log(\`Replayed \${result.replayedCount} deliveries back to active queue.\`);`,
+console.log('Replayed open dead letters:', result);`,
+  },
+  {
+    id: 'cli',
+    label: 'Zyvan CLI',
+    icon: <Terminal className="w-3.5 h-3.5" />,
+    language: 'bash',
+    filename: 'terminal.sh',
+    description: 'Trigger events, triage DLQ items, and forward live webhooks to localhost.',
+    code: `# Authenticate local CLI profile
+zyvan login --api-key zyvan_live_99f2e718b... --api-url http://localhost:4000
+
+# Dispatch a test event with automatic Idempotency-Key
+zyvan trigger invoice.paid --data '{"amount":4900}' --tenant cust_acme
+
+# Stream live webhooks directly to your local Next.js / Express handler
+zyvan listen --forward-to http://localhost:3005/api/webhooks`,
   },
   {
     id: 'curl',
-    label: 'Direct HTTP (cURL)',
+    label: 'REST (cURL)',
     icon: <Code2 className="w-3.5 h-3.5" />,
     language: 'bash',
     filename: 'request.sh',
-    description: 'Standard REST API request without SDK dependencies.',
-    code: `curl -X POST https://api.zyvan.dev/v1/projects/prj_live_01H8X92M4Q/events \\
-  -H "Authorization: Bearer zyv_live_99f2e718b..." \\
-  -H "Content-Type: application/json" \\
+    description: 'Standard HTTP REST API request with Idempotency-Key header.',
+    code: `curl -X POST https://api.zyvan.dev/v1/events \\
+  -H "Authorization: Bearer zyvan_live_99f2e718b..." \\
+  -H "X-Project-Id: prj_live_01H8X92M4Q" \\
   -H "Idempotency-Key: evt_ord_998124_stripe" \\
+  -H "Content-Type: application/json" \\
   -d '{
-    "event_type": "invoice.generated",
+    "type": "invoice.generated",
     "tenant_id": "cust_acme_corp",
-    "payload": {
-      "invoice_id": "inv_10284",
-      "total": 4900,
-      "status": "finalized"
-    }
+    "data": { "invoice_id": "inv_10284", "total": 4900 }
   }'`,
   },
 ];
@@ -146,9 +158,10 @@ const PIPELINE_STEPS = [
   {
     step: 1,
     title: 'Durable Ingestion',
-    badge: 'Sub-50ms',
+    badge: 'PostgreSQL',
     icon: <Database className="w-4 h-4 text-[#22C55E]" />,
-    detail: 'HTTP request validated, idempotency key verified via unique PostgreSQL index, payload persisted to transactional outbox.',
+    detail:
+      'Zod-validated payload committed transactionally alongside its OutboxMessage and 24-hour idempotency key.',
     metric: '< 25ms P95',
   },
   {
@@ -156,33 +169,85 @@ const PIPELINE_STEPS = [
     title: 'Tenant Router',
     badge: 'Fair Share',
     icon: <Layers className="w-4 h-4 text-emerald-400" />,
-    detail: 'Event fan-out matches active destinations. Per-tenant token bucket rate limits and concurrency semaphores prevent noisy neighbors.',
-    metric: '10k+ req/sec',
+    detail:
+      'Matches active destinations by tenant and wildcard eventTypes while enforcing per-tenant rate & concurrency caps.',
+    metric: '10k+ req/s',
   },
   {
     step: 3,
-    title: 'Dispatch & Signing',
-    badge: 'HMAC-SHA256',
+    title: 'HMAC & SSRF Dispatch',
+    badge: 'Signed HTTP',
     icon: <Lock className="w-4 h-4 text-green-300" />,
-    detail: 'Signing secret decrypted via AES-256-GCM. RFC-compliant timestamp and HMAC header signed before SSRF-safe HTTP POST with DNS pinning.',
+    detail:
+      'Decrypts AES-256-GCM secret, verifies public DNS via SSRF guard, and sends timestamped X-Zyvan-Signature.',
     metric: '10s Timeout',
   },
   {
     step: 4,
-    title: 'Adaptive Retries & DLQ',
-    badge: 'TTL + DLX',
+    title: 'DLX Retry & DLQ',
+    badge: 'Zero Polling',
     icon: <Radio className="w-4 h-4 text-amber-400" />,
-    detail: '2xx transitions to DELIVERED. 429/5xx routed to RabbitMQ delayed queues with full jitter. Exhausted retries safely archived to DLQ for 1-click replay.',
-    metric: 'Zero Polling',
+    detail:
+      'Routes 429/5xx failures into RabbitMQ TTL+DLX delay tiers with full jitter, archiving exhausted jobs for atomic replay.',
+    metric: '1-Click Replay',
   },
 ];
 
+const TRACE_SCENARIOS: Record<
+  TraceScenario,
+  {
+    label: string;
+    badge: string;
+    badgeClass: string;
+    logs: { ts: string; stage: number; text: string; status: 'ok' | 'warn' | 'err' }[];
+  }
+> = {
+  happy: {
+    label: 'Happy Path (200 OK)',
+    badge: 'Delivered in 42ms',
+    badgeClass: 'text-[#22C55E] bg-[#22C55E]/10 border-[#22C55E]/30',
+    logs: [
+      { ts: '00:00.004', stage: 1, text: 'POST /v1/events -> 202 Accepted (evt_01J9A4) + Outbox committed', status: 'ok' },
+      { ts: '00:00.011', stage: 2, text: 'Tenant lease acquired (cust_acme 1/5 slots, destination dst_billing matched)', status: 'ok' },
+      { ts: '00:00.016', stage: 3, text: 'DNS pinned -> HMAC-SHA256 signed (X-Zyvan-Signature: v1=88f1c...)', status: 'ok' },
+      { ts: '00:00.042', stage: 4, text: 'Consumer responded HTTP 200 OK -> Delivery marked DELIVERED', status: 'ok' },
+    ],
+  },
+  retry: {
+    label: '503 -> DLX Retry -> 200',
+    badge: 'Self-Healed',
+    badgeClass: 'text-amber-400 bg-amber-500/10 border-amber-500/30',
+    logs: [
+      { ts: '00:00.005', stage: 1, text: 'POST /v1/events -> Outbox published to zyvan.delivery.direct', status: 'ok' },
+      { ts: '00:00.019', stage: 3, text: 'Attempt #1 POST https://api.acme.com/hooks -> HTTP 503 Service Unavailable', status: 'warn' },
+      { ts: '00:00.022', stage: 4, text: 'Published to RabbitMQ retry tier_10s (jitter=8.4s), semaphore released', status: 'warn' },
+      { ts: '00:08.461', stage: 4, text: 'Attempt #2 completed HTTP 200 OK (39ms) -> Delivery DELIVERED', status: 'ok' },
+    ],
+  },
+  dlq: {
+    label: 'Outage -> DLQ -> Replay',
+    badge: 'Recovered via Replay',
+    badgeClass: 'text-purple-400 bg-purple-500/10 border-purple-500/30',
+    logs: [
+      { ts: '00:00.018', stage: 3, text: 'Attempts 1..5 failed (ECONNREFUSED) -> Circuit breaker tripped', status: 'err' },
+      { ts: '00:05.104', stage: 4, text: 'Moved to DeadLetter (reason=max_attempts_exceeded) + Alert email sent', status: 'err' },
+      { ts: '00:12.000', stage: 4, text: 'Operator triggered POST /v1/dead-letters/del_91/replay (Idempotency-Key)', status: 'ok' },
+      { ts: '00:12.049', stage: 4, text: 'Replay attempt #6 -> HTTP 200 OK -> DeadLetter resolved', status: 'ok' },
+    ],
+  },
+};
+
 export function LandingInteractive() {
+  const pmLayoutId = useId();
+  const codeLayoutId = useId();
+  const traceLayoutId = useId();
+
   const [selectedPm, setSelectedPm] = useState<PackageManager>('pnpm');
   const [activeSnippetId, setActiveSnippetId] = useState<string>('publish');
   const [copiedCode, setCopiedCode] = useState(false);
   const [copiedInstall, setCopiedInstall] = useState(false);
   const [activeStep, setActiveStep] = useState<number>(1);
+  const [scenario, setScenario] = useState<TraceScenario>('retry');
 
   const installCommands: Record<PackageManager, string> = {
     pnpm: 'pnpm add @zyvan/sdk',
@@ -191,70 +256,85 @@ export function LandingInteractive() {
     bun: 'bun add @zyvan/sdk',
   };
 
-  const activeSnippet = CODE_SNIPPETS.find((s) => s.id === activeSnippetId)!;
+  const activeSnippet = CODE_SNIPPETS.find((s) => s.id === activeSnippetId) || CODE_SNIPPETS[0];
+  const activeTrace = TRACE_SCENARIOS[scenario];
 
   const copyInstall = async () => {
-    await navigator.clipboard.writeText(installCommands[selectedPm]);
-    setCopiedInstall(true);
-    setTimeout(() => setCopiedInstall(false), 2000);
+    try {
+      await navigator.clipboard.writeText(installCommands[selectedPm]);
+      setCopiedInstall(true);
+      setTimeout(() => setCopiedInstall(false), 1800);
+    } catch {
+      // Ignore clipboard failure
+    }
   };
 
   const copySnippet = async () => {
-    await navigator.clipboard.writeText(activeSnippet.code);
-    setCopiedCode(true);
-    setTimeout(() => setCopiedCode(false), 2000);
+    try {
+      await navigator.clipboard.writeText(activeSnippet.code);
+      setCopiedCode(true);
+      setTimeout(() => setCopiedCode(false), 1800);
+    } catch {
+      // Ignore clipboard failure
+    }
   };
 
   return (
-    <div className="space-y-12">
+    <div className="space-y-10 font-sans">
       {/* Quick Install Bar */}
-      <div className="rounded-xl border border-[#1B241F] bg-[#070908] p-4 sm:p-5 shadow-2xl">
+      <div className="rounded-xl border border-[#1B241F] bg-[#080A09] p-4 sm:p-5 shadow-2xl">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <span className="text-xs uppercase font-bold text-zinc-400 tracking-wider flex items-center gap-2">
+          <div className="flex items-center gap-2.5">
+            <span className="text-xs uppercase font-bold text-zinc-300 tracking-wider flex items-center gap-2 font-mono">
               <Terminal className="w-3.5 h-3.5 text-[#22C55E]" />
-              Official SDK
+              Install @zyvan/sdk
             </span>
-            <span className="rounded-full bg-[#22C55E]/10 border border-[#22C55E]/20 px-2 py-0.5 text-[10px] text-[#22C55E] font-medium">
-              v1.0.0
+            <span className="font-mono rounded-full bg-[#22C55E]/10 border border-[#22C55E]/25 px-2 py-0.5 text-[10px] text-[#22C55E] font-medium">
+              Zero External Deps
             </span>
           </div>
 
-          {/* Package Manager Selector */}
           <div className="flex items-center bg-[#0B0D0C] p-1 rounded-lg border border-[#1B241F]">
-            {(['pnpm', 'npm', 'yarn', 'bun'] as PackageManager[]).map((pm) => (
-              <button
-                key={pm}
-                type="button"
-                onClick={() => setSelectedPm(pm)}
-                className={`px-2.5 py-1 text-xs rounded-md font-medium transition-all ${
-                  selectedPm === pm
-                    ? 'bg-[#22C55E] text-black font-semibold shadow-sm'
-                    : 'text-zinc-400 hover:text-zinc-200'
-                }`}
-              >
-                {pm}
-              </button>
-            ))}
+            {(['pnpm', 'npm', 'yarn', 'bun'] as PackageManager[]).map((pm) => {
+              const selected = selectedPm === pm;
+              return (
+                <button
+                  key={pm}
+                  type="button"
+                  onClick={() => setSelectedPm(pm)}
+                  className={`relative px-2.5 py-1 text-xs rounded-md font-mono font-medium transition-colors cursor-pointer ${
+                    selected ? 'text-black font-semibold' : 'text-zinc-400 hover:text-zinc-200'
+                  }`}
+                >
+                  {selected && (
+                    <motion.span
+                      layoutId={`pmPill-${pmLayoutId}`}
+                      transition={{ type: 'spring', stiffness: 480, damping: 34 }}
+                      className="absolute inset-0 rounded-md bg-[#22C55E]"
+                    />
+                  )}
+                  <span className="relative z-10">{pm}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        {/* Command Line Preview */}
         <div className="mt-3 flex items-center justify-between gap-3 bg-[#0B0D0C] rounded-lg border border-[#1B241F] px-4 py-2.5">
-          <div className="flex items-center gap-3 overflow-x-auto text-xs font-mono text-zinc-200">
+          <div className="flex items-center gap-3 overflow-x-auto text-xs font-mono text-zinc-100">
             <span className="text-[#22C55E] font-bold select-none">$</span>
             <code>{installCommands[selectedPm]}</code>
           </div>
           <button
             type="button"
             onClick={copyInstall}
-            className="flex items-center gap-1.5 shrink-0 text-xs text-zinc-400 hover:text-white bg-[#101412] hover:bg-[#1B241F] border border-[#1B241F] rounded px-2.5 py-1 transition-colors"
+            className="flex items-center gap-1.5 shrink-0 text-xs text-zinc-300 hover:text-white bg-[#111513] hover:bg-[#1B241F] border border-[#1B241F] rounded-md px-2.5 py-1 transition-colors cursor-pointer"
             aria-label="Copy install command"
           >
             {copiedInstall ? (
               <>
                 <Check className="w-3.5 h-3.5 text-[#22C55E]" />
-                <span className="text-[#22C55E] text-[11px] font-medium">Copied!</span>
+                <span className="text-[#22C55E] text-[11px] font-medium">Copied</span>
               </>
             ) : (
               <>
@@ -267,10 +347,9 @@ export function LandingInteractive() {
       </div>
 
       {/* Interactive Code Playground Showcase */}
-      <div className="rounded-xl border border-[#1B241F] bg-[#070908] overflow-hidden shadow-2xl">
-        {/* Tab Headers */}
-        <div className="flex flex-wrap items-center justify-between border-b border-[#1B241F] bg-[#0B0D0C]/80 px-3 py-2">
-          <div className="flex items-center gap-1 overflow-x-auto py-1">
+      <div className="rounded-xl border border-[#1B241F] bg-[#080A09] overflow-hidden shadow-2xl">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#1B241F] bg-[#0B0D0C]/90 px-3 py-2">
+          <div className="flex items-center gap-1 overflow-x-auto py-0.5">
             {CODE_SNIPPETS.map((snippet) => {
               const isActive = snippet.id === activeSnippetId;
               return (
@@ -278,14 +357,21 @@ export function LandingInteractive() {
                   key={snippet.id}
                   type="button"
                   onClick={() => setActiveSnippetId(snippet.id)}
-                  className={`flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition-all ${
-                    isActive
-                      ? 'bg-[#101412] text-[#22C55E] border border-[#22C55E]/30 shadow-sm'
-                      : 'text-zinc-400 hover:text-zinc-200 border border-transparent'
+                  className={`relative flex items-center gap-2 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors whitespace-nowrap cursor-pointer ${
+                    isActive ? 'text-[#22C55E]' : 'text-zinc-400 hover:text-zinc-100'
                   }`}
                 >
-                  {snippet.icon}
-                  <span>{snippet.label}</span>
+                  {isActive && (
+                    <motion.span
+                      layoutId={`codeShowcasePill-${codeLayoutId}`}
+                      transition={{ type: 'spring', stiffness: 460, damping: 35 }}
+                      className="absolute inset-0 rounded-lg bg-[#121815] border border-[#22C55E]/35"
+                    />
+                  )}
+                  <span className="relative z-10 flex items-center gap-1.5">
+                    {snippet.icon}
+                    <span>{snippet.label}</span>
+                  </span>
                 </button>
               );
             })}
@@ -298,13 +384,13 @@ export function LandingInteractive() {
             <button
               type="button"
               onClick={copySnippet}
-              className="flex items-center gap-1.5 text-xs text-zinc-400 hover:text-white bg-[#101412] hover:bg-[#1B241F] border border-[#1B241F] rounded-lg px-2.5 py-1 transition-colors"
+              className="flex items-center gap-1.5 text-xs text-zinc-300 hover:text-white bg-[#111513] hover:bg-[#1B241F] border border-[#1B241F] rounded-lg px-2.5 py-1 transition-colors cursor-pointer"
               aria-label="Copy code snippet"
             >
               {copiedCode ? (
                 <>
                   <Check className="w-3.5 h-3.5 text-[#22C55E]" />
-                  <span className="text-[#22C55E] text-[11px] font-medium">Copied!</span>
+                  <span className="text-[#22C55E] text-[11px] font-medium">Copied</span>
                 </>
               ) : (
                 <>
@@ -316,73 +402,160 @@ export function LandingInteractive() {
           </div>
         </div>
 
-        {/* Snippet Context Bar */}
-        <div className="bg-[#0B0D0C] border-b border-[#141A17] px-4 py-2 text-[11px] text-zinc-400 flex items-center justify-between">
+        <div className="bg-[#0B0D0C] border-b border-[#141A17] px-4 py-2 text-xs text-zinc-400 flex items-center justify-between">
           <span>{activeSnippet.description}</span>
-          <span className="text-[#22C55E] font-medium hidden md:inline">● Type-safe Node.js & Edge</span>
+          <span className="font-mono text-[11px] text-[#22C55E] hidden md:inline">
+            ● Production Verified API
+          </span>
         </div>
 
-        {/* Code Content Area */}
-        <div className="p-4 sm:p-5 overflow-x-auto font-mono text-xs leading-relaxed text-zinc-200 bg-[#070908]">
-          <pre className="selection:bg-[#22C55E]/30">
-            <code>{activeSnippet.code}</code>
-          </pre>
-        </div>
+        <AnimatePresence mode="wait" initial={false}>
+          <motion.div
+            key={activeSnippet.id}
+            initial={{ opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -4 }}
+            transition={{ duration: 0.16 }}
+            className="p-4 sm:p-5 overflow-x-auto font-mono text-[13px] leading-relaxed text-zinc-200 bg-[#080A09]"
+          >
+            <pre className="selection:bg-[#22C55E]/25">
+              <code>{renderHighlightedCode(activeSnippet.code, activeSnippet.language)}</code>
+            </pre>
+          </motion.div>
+        </AnimatePresence>
       </div>
 
-      {/* Interactive Lifecycle Pipeline */}
-      <div className="rounded-xl border border-[#1B241F] bg-[#070908] p-6 shadow-2xl">
-        <div className="flex items-center justify-between mb-6 border-b border-[#1B241F] pb-4">
+      {/* Interactive 4-Stage Execution Pipeline + Live Simulation Trace */}
+      <div className="rounded-xl border border-[#1B241F] bg-[#080A09] p-5 sm:p-6 shadow-2xl space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#1B241F] pb-4">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <span className="h-2 w-2 rounded-full bg-[#22C55E] motion-safe:animate-pulse" />
-              <h3 className="text-sm font-bold text-zinc-100 uppercase tracking-wider">
+              <Activity className="w-4 h-4 text-[#22C55E]" />
+              <h3 className="text-sm font-bold text-white uppercase tracking-wider font-mono">
                 Event Execution Pipeline
               </h3>
             </div>
             <p className="text-xs text-zinc-400">
-              Interactive 4-stage lifecycle of every webhook dispatched through Zyvan.
+              Click any stage or simulate failure modes to inspect how Zyvan delivers webhooks cleanly.
             </p>
           </div>
-          <span className="hidden sm:inline text-xs text-zinc-500 font-medium">
-            PostgreSQL + RabbitMQ DLX
-          </span>
+
+          <div className="flex flex-wrap items-center gap-1 rounded-lg border border-[#1B241F] bg-[#0B0D0C] p-1">
+            {(Object.keys(TRACE_SCENARIOS) as TraceScenario[]).map((key) => {
+              const selected = scenario === key;
+              return (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => setScenario(key)}
+                  className={`relative rounded-md px-2.5 py-1 text-[11px] font-medium transition-colors cursor-pointer ${
+                    selected ? 'text-white font-semibold' : 'text-zinc-400 hover:text-zinc-200'
+                  }`}
+                >
+                  {selected && (
+                    <motion.span
+                      layoutId={`tracePill-${traceLayoutId}`}
+                      transition={{ type: 'spring', stiffness: 460, damping: 35 }}
+                      className="absolute inset-0 rounded-md bg-[#161E1A] border border-[#22C55E]/35"
+                    />
+                  )}
+                  <span className="relative z-10 flex items-center gap-1">
+                    <Play className="w-2.5 h-2.5 text-[#22C55E]" />
+                    {TRACE_SCENARIOS[key].label}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
-        {/* Interactive Steps Grid */}
+        {/* 4 Interactive Stage Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
           {PIPELINE_STEPS.map((s) => {
             const isSelected = activeStep === s.step;
             return (
-              <div
+              <motion.button
+                type="button"
                 key={s.step}
+                whileHover={{ y: -2 }}
+                whileTap={{ scale: 0.99 }}
                 onClick={() => setActiveStep(s.step)}
-                className={`cursor-pointer rounded-xl border p-4 transition-all ${
+                className={`text-left cursor-pointer rounded-xl border p-4 transition-colors ${
                   isSelected
-                    ? 'border-[#22C55E] bg-[#101412] shadow-[0_0_15px_rgba(34,197,94,0.12)]'
+                    ? 'border-[#22C55E] bg-[#111513] shadow-[0_0_20px_rgba(34,197,94,0.12)]'
                     : 'border-[#1B241F] bg-[#0B0D0C] hover:border-[#22C55E]/40 hover:bg-[#0E1210]'
                 }`}
               >
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-2">
-                    <span className="flex h-5 w-5 items-center justify-center rounded-full bg-[#1B241F] text-[10px] font-bold text-zinc-300">
+                    <span className="font-mono flex h-5 w-5 items-center justify-center rounded-full bg-[#1B241F] text-[10px] font-bold text-zinc-200">
                       {s.step}
                     </span>
-                    <span className="text-[10px] font-semibold text-[#22C55E] uppercase tracking-wider">
+                    <span className="font-mono text-[10px] font-semibold text-[#22C55E] uppercase tracking-wider">
                       {s.badge}
                     </span>
                   </div>
                   {s.icon}
                 </div>
-                <h4 className="text-xs font-bold text-zinc-100 mb-1.5">{s.title}</h4>
-                <p className="text-[11px] text-zinc-400 leading-relaxed mb-3">{s.detail}</p>
-                <div className="flex items-center justify-between pt-2 border-t border-[#1B241F] text-[10px]">
-                  <span className="text-zinc-500">Latency / Bound:</span>
+                <h4 className="text-xs font-bold text-white mb-1.5">{s.title}</h4>
+                <p className="text-xs text-zinc-400 leading-relaxed mb-3">{s.detail}</p>
+                <div className="flex items-center justify-between pt-2 border-t border-[#1B241F] text-[11px] font-mono">
+                  <span className="text-zinc-500">Guarantee:</span>
                   <span className="text-[#22C55E] font-semibold">{s.metric}</span>
                 </div>
-              </div>
+              </motion.button>
             );
           })}
+        </div>
+
+        {/* Simulated Execution Trace Log */}
+        <div className="rounded-lg border border-[#141A17] bg-[#050606] p-4 font-mono text-xs">
+          <div className="flex items-center justify-between pb-2.5 mb-2.5 border-b border-[#141A17]">
+            <span className="text-[11px] uppercase tracking-wider text-zinc-400 font-semibold">
+              Live Execution Trace Preview
+            </span>
+            <span className={`rounded border px-2 py-0.5 text-[10px] font-semibold ${activeTrace.badgeClass}`}>
+              {activeTrace.badge}
+            </span>
+          </div>
+
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={scenario}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.16 }}
+              className="space-y-2"
+            >
+              {activeTrace.logs.map((entry, idx) => (
+                <motion.div
+                  key={`${scenario}-${idx}`}
+                  initial={{ opacity: 0, x: -6 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ duration: 0.2, delay: idx * 0.05 }}
+                  onClick={() => setActiveStep(entry.stage)}
+                  className={`flex items-start gap-3 rounded px-2 py-1 cursor-pointer transition-colors ${
+                    activeStep === entry.stage ? 'bg-[#111513]' : 'hover:bg-[#0B0D0C]'
+                  }`}
+                >
+                  <span className="text-zinc-500 shrink-0">{entry.ts}</span>
+                  <span
+                    className={`shrink-0 ${
+                      entry.status === 'ok'
+                        ? 'text-[#22C55E]'
+                        : entry.status === 'warn'
+                        ? 'text-amber-400'
+                        : 'text-red-400'
+                    }`}
+                  >
+                    ●
+                  </span>
+                  <span className="text-zinc-300">{entry.text}</span>
+                </motion.div>
+              ))}
+            </motion.div>
+          </AnimatePresence>
         </div>
       </div>
     </div>

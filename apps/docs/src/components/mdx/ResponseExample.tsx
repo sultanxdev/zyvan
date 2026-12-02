@@ -130,7 +130,7 @@ export function ResponseExample({
       <div className="p-4 overflow-x-auto">
         {activeTab === 'response' ? (
           <pre className="text-zinc-300 leading-relaxed scrollbar-thin">
-            <code>{formattedResponse}</code>
+            <code>{renderHighlightedCode(formattedResponse, 'json')}</code>
           </pre>
         ) : (
           <div className="space-y-3 text-xs">
