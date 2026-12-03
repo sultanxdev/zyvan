@@ -1,0 +1,3 @@
+Every SaaS eventually builds a webhook cron job. It works great until one customer endpoint goes down for three hours.
+
+I built Zyvan instead: PostgreSQL transactional outbox, 24h idempotency, RabbitMQ DLX retries, per-tenant concurrency caps, and 1-click DLQ replay.
