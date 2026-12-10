@@ -1,0 +1,45 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "zyvan-docs",
+  "main": ".open-next/worker.js",
+  "compatibility_date": "2026-12-10",
+  "compatibility_flags": [
+    "nodejs_compat",
+    "global_fetch_strictly_public"
+  ],
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "zyvan-docs"
+    }
+  ],
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true
+    },
+    "traces": {
+      "enabled": true
+    }
+  },
+  "vars": {
+    "NODE_ENV": "production",
+    "DOCS_BASE_PATH": "/docs",
+    "NEXT_PUBLIC_DOCS_BASE_PATH": "/docs",
+    "NEXT_PUBLIC_APP_URL": "https://zyvan.dev",
+    "NEXT_PUBLIC_DOCS_URL": "https://zyvan.dev/docs",
+    "NEXT_PUBLIC_SITE_NAME": "Zyvan",
+    "NEXT_PUBLIC_TWITTER_HANDLE": "@zyvandev",
+    "NEXT_PUBLIC_GITHUB_URL": "https://github.com/sultanxdev/zyvan",
+    "NEXT_PUBLIC_DISCORD_URL": "https://discord.gg/zyvan",
+    "NEXT_PUBLIC_GEO_REGION": "US",
+    "NEXT_PUBLIC_GEO_PLACENAME": "Global",
+    "DOCS_API_BASE_URL": "https://api.zyvan.dev",
+    "BACKEND_API_URL": "https://api.zyvan.dev"
+  }
+}

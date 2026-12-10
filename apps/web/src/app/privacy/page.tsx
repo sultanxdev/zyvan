@@ -1,4 +1,13 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
+import { buildPageMetadata } from '@/lib/seo';
+
+export const metadata: Metadata = buildPageMetadata({
+  title: 'Privacy Policy',
+  description:
+    'How Zyvan processes account metadata, encrypts webhook signing secrets with AES-256-GCM, and manages payload retention.',
+  path: '/privacy',
+});
 
 export default function PrivacyPolicyPage() {
   return (

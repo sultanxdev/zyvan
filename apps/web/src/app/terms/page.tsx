@@ -1,4 +1,13 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
+import { buildPageMetadata } from '@/lib/seo';
+
+export const metadata: Metadata = buildPageMetadata({
+  title: 'Terms of Service',
+  description:
+    'Terms of service for Zyvan webhook reliability infrastructure, acceptable use, delivery guarantees, and plan quotas.',
+  path: '/terms',
+});
 
 export default function TermsPage() {
   return (

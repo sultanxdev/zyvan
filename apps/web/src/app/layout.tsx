@@ -1,6 +1,8 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Inter } from 'next/font/google';
 import './globals.css';
+import { AuthProvider } from '@/lib/auth-context';
+import { SITE_SEO, getGeoOtherMeta } from '@/lib/seo';
 
 const inter = Inter({
   variable: '--font-inter',
@@ -9,20 +11,66 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
-  title: 'Zyvan-Reliable Webhook & Event Delivery Infrastructure',
-  description:
-    'A multi-tenant webhook reliability engine that durably accepts events, asynchronously delivers them with RabbitMQ, retries transient failures with exponential backoff & jitter, and provides zero-overwrite DLQ replay.',
-  keywords: [
-    'webhooks',
-    'event delivery',
-    'webhook reliability',
-    'idempotency',
-    'dead letter queue',
-    'rabbitmq',
-    'retry backoff',
-    'webhook security',
-  ],
-  authors: [{ name: 'Zyvan Engineering' }],
+  metadataBase: new URL(SITE_SEO.url),
+  applicationName: SITE_SEO.name,
+  title: {
+    default: SITE_SEO.title,
+    template: `%s | ${SITE_SEO.name}`,
+  },
+  description: SITE_SEO.description,
+  keywords: SITE_SEO.keywords,
+  authors: [{ name: 'Zyvan Engineering', url: SITE_SEO.url }],
+  creator: SITE_SEO.name,
+  publisher: SITE_SEO.name,
+  category: 'Developer Tools',
+  alternates: {
+    canonical: SITE_SEO.url,
+    types: {
+      'text/plain': `${SITE_SEO.url}/llms.txt`,
+    },
+  },
+  openGraph: {
+    type: 'website',
+    locale: 'en_US',
+    url: SITE_SEO.url,
+    siteName: SITE_SEO.name,
+    title: SITE_SEO.title,
+    description: SITE_SEO.description,
+    images: [
+      {
+        url: SITE_SEO.ogImage,
+        width: 1200,
+        height: 630,
+        alt: SITE_SEO.title,
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    site: SITE_SEO.twitterHandle,
+    creator: SITE_SEO.twitterHandle,
+    title: SITE_SEO.title,
+    description: SITE_SEO.description,
+    images: [SITE_SEO.ogImage],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-video-preview': -1,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+    },
+  },
+  verification: {
+    google: SITE_SEO.verification.google,
+    other: SITE_SEO.verification.bing
+      ? { 'msvalidate.01': SITE_SEO.verification.bing }
+      : undefined,
+  },
+  other: getGeoOtherMeta(),
   icons: {
     icon: [
       { url: '/icon.png', type: 'image/png' },
@@ -33,7 +81,11 @@ export const metadata: Metadata = {
   },
 };
 
-import { AuthProvider } from '@/lib/auth-context';
+export const viewport: Viewport = {
+  themeColor: '#0A0A0A',
+  width: 'device-width',
+  initialScale: 1,
+};
 
 export default function RootLayout({
   children,

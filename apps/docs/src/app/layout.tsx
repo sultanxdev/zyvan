@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import { Geist, Inter, JetBrains_Mono } from 'next/font/google';
 import { MotionConfig } from 'motion/react';
 import './globals.css';
-import { DOCS_BASE_PATH, SITE_CONFIG } from '@/lib/constants';
+import { DOCS_BASE_PATH, SITE_CONFIG, getDocsGeoOtherMeta } from '@/lib/constants';
 import { getNavigation, getSearchIndex } from '@/lib/content';
 import { DocsShell } from '@/components/layout/DocsShell';
 
@@ -42,8 +42,16 @@ export const metadata: Metadata = {
     'OpenAPI',
     'Zyvan',
   ],
-  authors: [{ name: 'Zyvan Team', url: 'https://zyvan.dev' }],
+  authors: [{ name: 'Zyvan Team', url: SITE_CONFIG.appUrl }],
   creator: 'Zyvan',
+  publisher: 'Zyvan',
+  category: 'Developer Documentation',
+  alternates: {
+    canonical: SITE_CONFIG.url,
+    types: {
+      'text/plain': `${SITE_CONFIG.url}/llms.txt`,
+    },
+  },
   icons: {
     icon: [
       { url: `${DOCS_BASE_PATH}/icon.png`, type: 'image/png' },
@@ -59,17 +67,41 @@ export const metadata: Metadata = {
     title: SITE_CONFIG.title,
     description: SITE_CONFIG.description,
     siteName: 'Zyvan Documentation',
+    images: [
+      {
+        url: SITE_CONFIG.ogImage,
+        width: 1200,
+        height: 630,
+        alt: SITE_CONFIG.title,
+      },
+    ],
   },
   twitter: {
     card: 'summary_large_image',
+    site: SITE_CONFIG.twitterHandle,
+    creator: SITE_CONFIG.twitterHandle,
     title: SITE_CONFIG.title,
     description: SITE_CONFIG.description,
-    creator: '@zyvandev',
+    images: [SITE_CONFIG.ogImage],
   },
   robots: {
     index: true,
     follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-video-preview': -1,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+    },
   },
+  verification: {
+    google: SITE_CONFIG.verification.google,
+    other: SITE_CONFIG.verification.bing
+      ? { 'msvalidate.01': SITE_CONFIG.verification.bing }
+      : undefined,
+  },
+  other: getDocsGeoOtherMeta(),
 };
 
 export const viewport: Viewport = {

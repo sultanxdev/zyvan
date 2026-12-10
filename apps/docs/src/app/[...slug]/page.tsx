@@ -50,11 +50,23 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       description: doc.frontmatter.description,
       url: canonicalUrl,
       type: 'article',
+      siteName: 'Zyvan Documentation',
+      images: [
+        {
+          url: SITE_CONFIG.ogImage,
+          width: 1200,
+          height: 630,
+          alt: `${doc.frontmatter.title} — Zyvan Docs`,
+        },
+      ],
     },
     twitter: {
       card: 'summary_large_image',
+      site: SITE_CONFIG.twitterHandle,
+      creator: SITE_CONFIG.twitterHandle,
       title: `${doc.frontmatter.title} — Zyvan Docs`,
       description: doc.frontmatter.description,
+      images: [SITE_CONFIG.ogImage],
     },
   };
 }

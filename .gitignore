@@ -4,6 +4,8 @@ node_modules/
 # Build output
 dist/
 .next/
+.open-next/
+.wrangler/
 out/
 
 # Environment
