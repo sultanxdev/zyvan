@@ -39,9 +39,9 @@ export default function WebhookInboxPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name: 'Docs Ephemeral Webhook Inspector' }),
       });
-      const json = await res.json();
+      const json = (await res.json()) as { data?: SandboxData; message?: string; error?: { message?: string } };
       if (!res.ok) throw new Error(json?.message || json?.error?.message || 'Unable to create sandbox inbox');
-      setInbox(json.data);
+      if (json.data) setInbox(json.data);
     } catch (err: any) {
       setError(err?.message || 'API gateway unavailable on port 4000');
     } finally {
@@ -54,7 +54,7 @@ export default function WebhookInboxPage() {
     setLoading(true);
     try {
       const res = await fetch(`${DOCS_BASE_PATH}/api/proxy/v1/sandbox/inboxes/${encodeURIComponent(inbox.token)}`);
-      const json = await res.json();
+      const json = (await res.json()) as { data?: SandboxData };
       if (res.ok && json.data) {
         setInbox(json.data);
       }
@@ -70,9 +70,9 @@ export default function WebhookInboxPage() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ responseStatus: status }),
     });
-    const json = await res.json();
+    const json = (await res.json()) as { data?: { responseStatus: number } };
     if (res.ok && json.data) {
-      setInbox((prev) => (prev ? { ...prev, responseStatus: json.data.responseStatus } : prev));
+      setInbox((prev) => (prev ? { ...prev, responseStatus: json.data!.responseStatus } : prev));
     }
   };
 

@@ -365,7 +365,7 @@ class ZyvanApiClient {
       signal: init.signal || AbortSignal.timeout(10000),
     });
 
-    const json = await res.json().catch(() => ({}));
+    const json = (await res.json().catch(() => ({}))) as { message?: string; error?: string };
     if (!res.ok) {
       throw new Error(json?.message || json?.error || `Request failed (${res.status})`);
     }
@@ -389,7 +389,11 @@ class ZyvanApiClient {
       let isRedisOk = false;
 
       if (readyRes.status === 'fulfilled') {
-        const readyData = await readyRes.value.json().catch(() => ({}));
+        const readyData = (await readyRes.value.json().catch(() => ({}))) as {
+          database?: string;
+          rabbitmq?: string;
+          redis?: string;
+        };
         isDbOk = readyData.database === 'ok';
         isMqOk = readyData.rabbitmq === 'ok';
         isRedisOk = readyData.redis === 'ok';

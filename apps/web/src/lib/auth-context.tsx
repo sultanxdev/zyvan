@@ -146,7 +146,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       });
 
       if (meRes.ok) {
-        const meJson = await meRes.json();
+        const meJson = (await meRes.json()) as {
+          data?: {
+            user?: { id: string; name: string; email: string; avatar?: string; image?: string; createdAt?: string };
+            role?: string;
+            organization?: { id?: string };
+          };
+        };
         const u = meJson?.data?.user;
         if (u) {
           setUser({
@@ -158,10 +164,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
               u.image ||
               `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(u.email)}`,
             provider: 'email',
-            role: meJson.data.role,
+            role: meJson.data?.role,
             createdAt: u.createdAt || new Date().toISOString(),
           });
-          await syncWorkspace(meJson.data.organization?.id);
+          await syncWorkspace(meJson.data?.organization?.id);
           return;
         }
       }
@@ -254,7 +260,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         signal: AbortSignal.timeout(8000),
       });
 
-      const body = await res.json().catch(() => ({}));
+      const body = (await res.json().catch(() => ({}))) as {
+        message?: string;
+        data?: { token?: string };
+      };
       if (!res.ok) {
         throw new Error(body?.message || 'Demo login failed. Check API and database connectivity.');
       }
