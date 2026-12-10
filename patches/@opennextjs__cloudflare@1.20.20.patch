@@ -1,0 +1,13 @@
+diff --git a/dist/cli/build/bundle-server.js b/dist/cli/build/bundle-server.js
+index 67b16cbc4944bd773d2f0b1c9787f258208fc918..a6ff95d79f2f2c8e41eb0b7912dbf074c9002486 100644
+--- a/dist/cli/build/bundle-server.js
++++ b/dist/cli/build/bundle-server.js
+@@ -82,6 +82,8 @@ export function getShimAliases(shimsDir, useOg) {
+         // `@next/env` is used by Next to load environment variables from files.
+         // OpenNext inlines the values at build time so this is not needed.
+         "@next/env": shim("env"),
++        // `sharp` contains native `.node` dynamic requires unsupported on Workers.
++        sharp: shim("empty"),
+     };
+ }
+ /**

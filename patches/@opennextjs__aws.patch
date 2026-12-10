@@ -1,0 +1,32 @@
+diff --git a/dist/build/copyTracedFiles.js b/dist/build/copyTracedFiles.js
+index 0ed741ab0e7b6122bd8c6834aebda3c60802dbce..bf4e490132647a680e2b44181b6bc418584b6849 100644
+--- a/dist/build/copyTracedFiles.js
++++ b/dist/build/copyTracedFiles.js
+@@ -236,7 +236,26 @@ File ${serverPath} does not exist
+         }
+         if (symlink) {
+             try {
+-                symlinkSync(symlink, to);
++                if (process.platform === "win32") {
++                    const resolvedTarget = path.resolve(path.dirname(from), symlink);
++                    const standalonePrefix = standaloneDir + path.sep;
++                    if (existsSync(from) && statSync(from).isDirectory()) {
++                        if (resolvedTarget.toLowerCase().startsWith(standalonePrefix.toLowerCase())) {
++                            const remappedTarget = path.join(outputDir, resolvedTarget.slice(standalonePrefix.length));
++                            mkdirSync(remappedTarget, { recursive: true });
++                            symlinkSync(remappedTarget, to, "junction");
++                        }
++                        else {
++                            cpSync(from, to, { recursive: true, dereference: true });
++                        }
++                    }
++                    else {
++                        copyFileAndMakeOwnerWritable(from, to);
++                    }
++                }
++                else {
++                    symlinkSync(symlink, to);
++                }
+             }
+             catch (e) {
+                 if (e.code !== "EEXIST") {

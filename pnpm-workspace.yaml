@@ -1,3 +1,7 @@
 packages:
-  - 'packages/*'
-  - 'apps/*'
+  - packages/*
+  - apps/*
+
+patchedDependencies:
+  '@opennextjs/aws': patches/@opennextjs__aws.patch
+  '@opennextjs/cloudflare@1.20.20': patches/@opennextjs__cloudflare@1.20.20.patch

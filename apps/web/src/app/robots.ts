@@ -16,7 +16,7 @@ export default function robots(): MetadataRoute.Robots {
     rules: [
       {
         userAgent: '*',
-        allow: ['/', '/privacy', '/terms', '/docs/', '/llms.txt', '/llms-full.txt'],
+        allow: ['/', '/privacy', '/terms', '/status', '/docs/', '/llms.txt', '/llms-full.txt'],
         disallow: disallowed,
       },
       {
@@ -30,7 +30,7 @@ export default function robots(): MetadataRoute.Robots {
           'Google-Extended',
           'Applebot-Extended',
         ],
-        allow: ['/', '/privacy', '/terms', '/docs/', '/llms.txt', '/llms-full.txt'],
+        allow: ['/', '/privacy', '/terms', '/status', '/docs/', '/llms.txt', '/llms-full.txt'],
         disallow: disallowed,
       },
     ],

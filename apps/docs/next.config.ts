@@ -12,6 +12,17 @@ const nextConfig: NextConfig = {
   images: {
     unoptimized: true,
   },
+  async redirects() {
+    if (!basePath) return [];
+    return [
+      {
+        source: '/',
+        destination: basePath,
+        permanent: false,
+        basePath: false,
+      },
+    ];
+  },
 };
 
 export default nextConfig;

@@ -1,8 +1,8 @@
 const appUrl = (process.env.NEXT_PUBLIC_APP_URL || 'https://zyvan.dev').replace(/\/+$/, '');
 const apiUrl = (
-  process.env.NEXT_PUBLIC_API_URL ||
   process.env.DOCS_API_BASE_URL ||
   process.env.BACKEND_API_URL ||
+  (process.env.NEXT_PUBLIC_API_URL?.startsWith('http') ? process.env.NEXT_PUBLIC_API_URL : '') ||
   'https://api.zyvan.dev'
 ).replace(/\/+$/, '');
 const docsUrl = (process.env.NEXT_PUBLIC_DOCS_URL || `${appUrl}/docs`).replace(/\/+$/, '');
