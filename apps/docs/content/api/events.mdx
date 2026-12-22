@@ -24,7 +24,7 @@ The **Events** resource ingests immutable webhook payloads and fans out delivery
     Arbitrary JSON payload up to `256KB`.
   </ParamField>
   <ParamField name="idempotency_key" type="string" location="body">
-    Optional 24-hour deduplication key (also accepted via the `Idempotency-Key` header).
+    Required deduplication key (also accepted via the `Idempotency-Key` header).
   </ParamField>
   <ParamField name="tenant_id" type="string" location="body">
     Optional customer partition ID for fair-share concurrency and rate caps.
@@ -50,12 +50,10 @@ curl -X POST https://api.zyvan.dev/v1/events \
 
 ```json
 {
-  "id": "evt_01H8X92M4Q9823KJ",
-  "type": "order.completed",
-  "status": "QUEUED",
+  "event_id": "evt_01H8X92M4Q9823KJ",
+  "status": "queued",
   "duplicate": false,
-  "deliveryCount": 2,
-  "createdAt": "2026-03-24T12:00:00.124Z"
+  "created_at": "2026-03-24T12:00:00.124Z"
 }
 ```
 

@@ -27,10 +27,11 @@ export default function EventsLedgerPage() {
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [search, setSearch] = useState('');
-  const [statusFilter, setStatusFilter] = useState<'all' | 'delivered' | 'retrying' | 'dead_letter'>('all');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'queued' | 'delivering' | 'delivered' | 'retrying' | 'dead_letter'>('all');
   const [selectedEvent, setSelectedEvent] = useState<WebhookEvent | null>(null);
   const [copiedKey, setCopiedKey] = useState(false);
   const [replaying, setReplaying] = useState(false);
+  const [replayFeedback, setReplayFeedback] = useState<string | null>(null);
 
   const inspectEvent = async (evt: WebhookEvent) => {
     setSelectedEvent(evt);
@@ -79,9 +80,18 @@ export default function EventsLedgerPage() {
 
   const handleReplay = async (eventId: string) => {
     setReplaying(true);
+    setError(null);
+    setReplayFeedback(null);
     try {
-      await apiClient.replayEvent(eventId);
+      const res = await apiClient.replayEvent(eventId);
+      setReplayFeedback(res.message);
       await fetchEvents();
+      if (selectedEvent?.id === eventId) {
+        const refreshed = await apiClient.getEvent(eventId).catch(() => null);
+        if (refreshed) setSelectedEvent(refreshed);
+      }
+    } catch (err: any) {
+      setError(err?.message || 'Failed to schedule event replay');
     } finally {
       setReplaying(false);
     }
@@ -133,7 +143,7 @@ export default function EventsLedgerPage() {
 
         {/* Status Filters */}
         <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
-          {(['all', 'delivered', 'retrying', 'dead_letter'] as const).map((st) => (
+          {(['all', 'queued', 'delivering', 'delivered', 'retrying', 'dead_letter'] as const).map((st) => (
             <button
               key={st}
               onClick={() => setStatusFilter(st)}
@@ -193,6 +203,9 @@ export default function EventsLedgerPage() {
                         {evt.idempotencyKey}
                       </td>
                       <td className="py-3.5 px-4">
+                        {evt.status === 'queued' && (
+                          <Badge variant="pill" className="text-[10px]">Queued</Badge>
+                        )}
                         {evt.status === 'delivered' && (
                           <Badge variant="success" className="text-[10px]">200 OK</Badge>
                         )}
@@ -204,6 +217,9 @@ export default function EventsLedgerPage() {
                         )}
                         {evt.status === 'delivering' && (
                           <Badge variant="default" className="text-[10px] bg-zinc-950 text-white">Delivering</Badge>
+                        )}
+                        {(evt.status === 'expired' || evt.status === 'cancelled') && (
+                          <Badge variant="pill" className="text-[10px] capitalize">{evt.status}</Badge>
                         )}
                       </td>
                           <td className="py-3.5 px-4 text-zinc-700">
@@ -278,7 +294,9 @@ export default function EventsLedgerPage() {
                 </div>
                 <div className="flex items-center justify-between text-muted-foreground pt-1 border-t border-border/40">
                   <span>TENANT:</span>
-                  <span className="text-zinc-800 font-semibold">{selectedEvent.tenantId}</span>
+                  <span className="text-zinc-800 font-semibold">
+                    {selectedEvent.externalTenantId || selectedEvent.tenantId || 'Project-wide'}
+                  </span>
                 </div>
               </div>
 
@@ -288,11 +306,11 @@ export default function EventsLedgerPage() {
                   Outbound Deliveries &amp; Execution Attempts
                 </h4>
                 <div className="space-y-3">
-                  {selectedEvent.deliveries?.map((del) => (
+                  {selectedEvent.deliveries && selectedEvent.deliveries.length > 0 ? selectedEvent.deliveries.map((del) => (
                     <div key={del.id} className="p-4 rounded-xl border border-border bg-secondary/20 space-y-3 font-mono text-xs">
                       <div className="flex items-center justify-between">
                         <span className="text-zinc-800 font-semibold truncate max-w-[320px]">
-                          {del.destinationUrl || 'https://dest.example.com/webhook'}
+                          {del.destinationUrl || del.destinationId}
                         </span>
                         <span className="text-xs font-bold text-zinc-900">
                           {del.attemptCount} Attempt(s)
@@ -301,7 +319,11 @@ export default function EventsLedgerPage() {
 
                       {/* Attempts log stream */}
                       <div className="space-y-2 pt-2 border-t border-border/60">
-                        {del.attempts?.map((att) => (
+                        {(!del.attempts || del.attempts.length === 0) ? (
+                          <div className="text-[11px] text-muted-foreground">
+                            No outbound attempts recorded yet (status: {del.status}).
+                          </div>
+                        ) : del.attempts.map((att) => (
                           <div
                             key={att.id}
                             className="p-3 rounded-lg border border-border bg-white flex flex-col gap-1.5"
@@ -340,7 +362,11 @@ export default function EventsLedgerPage() {
                         ))}
                       </div>
                     </div>
-                  ))}
+                  )) : (
+                    <div className="p-4 rounded-xl border border-border bg-secondary/20 font-mono text-xs text-muted-foreground">
+                      No matching outbound deliveries for this event.
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -365,27 +391,34 @@ export default function EventsLedgerPage() {
             </div>
 
             {/* Bottom Actions */}
-            <div className="pt-6 border-t border-border/80 flex items-center justify-between">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setSelectedEvent(null)}
-              >
-                Close Inspector
-              </Button>
-
-              {selectedEvent.status === 'dead_letter' && (
-                <Button
-                  variant="glow"
-                  size="sm"
-                  onClick={() => handleReplay(selectedEvent.id)}
-                  disabled={replaying}
-                  className="flex items-center gap-1.5"
-                >
-                  <Icon icon={RotateRight01Icon} size={15} />
-                  <span>{replaying ? 'Scheduling Replay...' : 'Replay Webhook (DLQ)'}</span>
-                </Button>
+            <div className="pt-6 border-t border-border/80 space-y-2">
+              {replayFeedback && (
+                <div className="p-2.5 rounded-lg bg-emerald-50 border border-emerald-200 text-xs font-mono text-emerald-800">
+                  {replayFeedback}
+                </div>
               )}
+              <div className="flex items-center justify-between">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setSelectedEvent(null)}
+                >
+                  Close Inspector
+                </Button>
+
+                {selectedEvent.status === 'dead_letter' && (
+                  <Button
+                    variant="glow"
+                    size="sm"
+                    onClick={() => handleReplay(selectedEvent.id)}
+                    disabled={replaying}
+                    className="flex items-center gap-1.5"
+                  >
+                    <Icon icon={RotateRight01Icon} size={15} />
+                    <span>{replaying ? 'Scheduling Replay...' : 'Replay Webhook (DLQ)'}</span>
+                  </Button>
+                )}
+              </div>
             </div>
           </div>
         </div>

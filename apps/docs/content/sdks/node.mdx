@@ -51,14 +51,16 @@ const event = await zyvan.events.send({
 });
 
 const history = await zyvan.events.list({ eventType: 'order.*', limit: 25 });
+const detail = await zyvan.events.get(event.event_id);
+await zyvan.events.replay(event.event_id, undefined, { idempotencyKey: 'replay_evt_1' });
 ```
 
 ### 2. Destinations (`zyvan.destinations`)
 
 ```typescript
 const destination = await zyvan.destinations.create({
+  name: 'Primary Receiver',
   url: 'https://api.customer.com/webhooks',
-  description: 'Primary Receiver',
   eventTypes: ['order.*', 'invoice.paid'],
   rateLimit: 100,
 });
@@ -82,15 +84,29 @@ await zyvan.tenants.create({
 
 ```typescript
 const dlq = await zyvan.deadLetters.list({ status: 'open', limit: 50 });
+const summary = await zyvan.deadLetters.getSummary();
 
 await zyvan.deadLetters.replay('del_01H8X92M4Q892', {
   idempotencyKey: 'replay_del_01H8X92M4Q892',
 });
 
 await zyvan.deadLetters.replayBulk(
-  { filter: { destinationId: 'dst_01H8X92M4Q01' }, limit: 250 },
+  { filter: { destinationId: 'dst_01H8X92M4Q01' }, limit: 100 },
   { idempotencyKey: 'bulk_replay_outage' }
 );
+
+await zyvan.deadLetters.dismiss('del_01H8X92M4Q893', { reason: 'Duplicate test event' });
+await zyvan.deadLetters.resolve('del_01H8X92M4Q894', { resolution: 'Fixed downstream handler' });
+```
+
+### 5. Deliveries, Projects, API Keys, Usage & Sandbox
+
+```typescript
+const deliveries = await zyvan.deliveries.list(destination.id, { limit: 25 });
+const projects = await zyvan.projects.list();
+const keys = await zyvan.apiKeys.list();
+const usage = await zyvan.usage.get({ interval: 'hour' });
+const inbox = await zyvan.sandbox.create({ name: 'Local Webhook Debug', responseStatus: 200 });
 ```
 
 ---

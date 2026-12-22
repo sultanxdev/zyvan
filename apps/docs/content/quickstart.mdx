@@ -41,10 +41,10 @@ curl -X POST "https://api.zyvan.dev/v1/destinations" \
   -H "Authorization: Bearer zyvan_live_99a8b7c6d5e4" \
   -H "Content-Type: application/json" \
   -d '{
+    "name": "Orders Webhook Receiver",
     "url": "https://example.com/api/webhooks",
-    "description": "Orders Webhook Receiver",
-    "rate_limit": 100,
-    "event_types": ["order.*"]
+    "rateLimit": 100,
+    "eventTypes": ["order.*"]
   }'
 ```
 

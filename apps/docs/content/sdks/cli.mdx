@@ -34,7 +34,7 @@ readTime: "4 min"
 
 ---
 
-## 1. Authenticate Profile (`login`)
+## 1. Authenticate & Inspect Profile (`login` & `whoami`)
 
 Save your API key, gateway base URL, and default project ID to `~/.zyvan/config.json` (`0600` permissions):
 
@@ -43,11 +43,13 @@ zyvan login \
   --api-key "zyvan_live_99f2e718b..." \
   --base-url "http://localhost:4000" \
   --project "prj_live_01H8X92M4Q"
+
+zyvan whoami
 ```
 
 ---
 
-## 2. Trigger an Event (`trigger`)
+## 2. Trigger & Inspect Events (`trigger` & `events`)
 
 Emit a test event immediately. If `--idempotency-key` is omitted, the CLI auto-generates a `cli_<uuid>` deduplication key:
 
@@ -55,6 +57,10 @@ Emit a test event immediately. If `--idempotency-key` is omitted, the CLI auto-g
 zyvan trigger invoice.paid \
   --tenant cust_acme_corp \
   --data '{"invoiceId":"inv_10284","amount":4900,"currency":"USD"}'
+
+zyvan events list --status delivered --limit 20
+zyvan events get <eventId>
+zyvan events replay <eventId>
 ```
 
 | Flag | Required | Description |
@@ -65,19 +71,31 @@ zyvan trigger invoice.paid \
 
 ---
 
-## 3. Triage Dead-Letter Queue (`dlq list` & `dlq replay`)
+## 3. Destinations (`destinations`)
 
 ```bash
-# List open dead-letter deliveries
-zyvan dlq list --status open
-
-# Replay a single dead-lettered delivery safely
-zyvan dlq replay del_01H8X92M4Q892
+zyvan destinations list
+zyvan destinations test <destinationId>
 ```
 
 ---
 
-## 4. Forward Live Webhooks to Localhost (`listen`)
+## 4. Triage Dead-Letter Queue (`dlq`)
+
+```bash
+# List open dead-letter deliveries or inspect triage totals
+zyvan dlq list --status open
+zyvan dlq summary
+
+# Replay, dismiss, or resolve a dead letter safely
+zyvan dlq replay <deadLetterId>
+zyvan dlq dismiss <deadLetterId> --reason "Duplicate test event"
+zyvan dlq resolve <deadLetterId> --note "Fixed downstream endpoint"
+```
+
+---
+
+## 5. Forward Live Webhooks to Localhost (`listen`)
 
 `zyvan listen` provisions an ephemeral sandbox receiver via `POST /v1/sandbox/inboxes`, prints your live webhook URL, polls captured deliveries, and forwards every payload (preserving original headers and signatures) straight to your local handler:
 

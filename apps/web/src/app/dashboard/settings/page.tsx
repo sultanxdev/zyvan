@@ -39,6 +39,7 @@ export default function SettingsPage() {
   const [members, setMembers] = useState<OrganizationMember[]>([]);
   const [inviteEmail, setInviteEmail] = useState('');
   const [inviteRole, setInviteRole] = useState('member');
+  const [teamNotice, setTeamNotice] = useState<string | null>(null);
 
   // Audit & Billing
   const [auditLogs, setAuditLogs] = useState<AuditLogEntry[]>([]);
@@ -130,12 +131,28 @@ export default function SettingsPage() {
     e.preventDefault();
     if (!organization || !inviteEmail.trim()) return;
     setError(null);
+    setTeamNotice(null);
     try {
-      await apiClient.inviteMember(organization.id, inviteEmail.trim(), inviteRole);
+      const targetEmail = inviteEmail.trim();
+      await apiClient.inviteMember(organization.id, targetEmail, inviteRole);
       setInviteEmail('');
+      setTeamNotice(`Invitation sent to ${targetEmail} (${inviteRole}).`);
       await loadTabData();
     } catch (err: any) {
       setError(err?.message || 'Failed to invite team member');
+    }
+  };
+
+  const handleRoleChange = async (memberId: string, nextRole: string) => {
+    if (!organization) return;
+    setError(null);
+    setTeamNotice(null);
+    try {
+      await apiClient.updateMemberRole(organization.id, memberId, nextRole);
+      setTeamNotice(`Updated member role to ${nextRole}.`);
+      await loadTabData();
+    } catch (err: any) {
+      setError(err?.message || 'Failed to update member role');
     }
   };
 
@@ -364,6 +381,12 @@ export default function SettingsPage() {
               </Button>
             </form>
 
+            {teamNotice && (
+              <div className="p-3 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs">
+                {teamNotice}
+              </div>
+            )}
+
             <div className="divide-y divide-border/70 border border-border rounded-xl overflow-hidden">
               {members.map((m) => (
                 <div key={m.id} className="p-3.5 flex items-center justify-between gap-2 bg-white">
@@ -372,9 +395,22 @@ export default function SettingsPage() {
                     <div className="text-[11px] text-muted-foreground">{m.user.email}</div>
                   </div>
                   <div className="flex items-center gap-2">
-                    <Badge variant="pill" className="text-[10px] uppercase">
-                      {m.role}
-                    </Badge>
+                    {m.role.toLowerCase() === 'owner' ? (
+                      <Badge variant="pill" className="text-[10px] uppercase">
+                        {m.role}
+                      </Badge>
+                    ) : (
+                      <select
+                        aria-label={`Role for ${m.user.email}`}
+                        value={m.role.toLowerCase()}
+                        onChange={(e) => handleRoleChange(m.id, e.target.value)}
+                        className="px-2 py-1 rounded-md border border-border bg-white text-[11px] uppercase cursor-pointer"
+                      >
+                        <option value="admin">admin</option>
+                        <option value="member">member</option>
+                        <option value="viewer">viewer</option>
+                      </select>
+                    )}
                     {m.role.toLowerCase() !== 'owner' && organization && (
                       <Button
                         variant="outline"

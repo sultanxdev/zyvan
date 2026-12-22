@@ -22,18 +22,22 @@ export default function ApiKeysPage() {
   const { project, organization } = useAuth();
   const [keys, setKeys] = useState<WebhookApiKey[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
   const [modalOpen, setModalOpen] = useState(false);
   const [name, setName] = useState('');
-  const [scopes, setScopes] = useState<string[]>(['events:write', 'events:read']);
+  const [scopes, setScopes] = useState<string[]>(['events:write', 'events:read', 'destinations:read']);
   const [submitting, setSubmitting] = useState(false);
   const [newlyCreatedKey, setNewlyCreatedKey] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState(false);
 
   const fetchKeys = useCallback(async () => {
     setLoading(true);
+    setError(null);
     try {
       const data = await apiClient.getApiKeys();
       setKeys(data);
+    } catch (err: any) {
+      setError(err?.message || 'Unable to load API keys.');
     } finally {
       setLoading(false);
     }
@@ -45,13 +49,20 @@ export default function ApiKeysPage() {
 
   const handleCreateKey = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!name) return;
+    if (!name.trim()) return;
+    if (scopes.length === 0) {
+      setError('Select at least one permission scope.');
+      return;
+    }
     setSubmitting(true);
+    setError(null);
     try {
-      const result = await apiClient.createApiKey({ name, scopes });
+      const result = await apiClient.createApiKey({ name: name.trim(), scopes });
       setNewlyCreatedKey(result.rawKey);
       setName('');
       await fetchKeys();
+    } catch (err: any) {
+      setError(err?.message || 'Failed to generate API key.');
     } finally {
       setSubmitting(false);
     }
@@ -61,8 +72,13 @@ export default function ApiKeysPage() {
     if (!confirm('Are you sure you want to revoke this API key? Applications using it will be rejected.')) {
       return;
     }
-    await apiClient.revokeApiKey(id);
-    await fetchKeys();
+    setError(null);
+    try {
+      await apiClient.revokeApiKey(id);
+      await fetchKeys();
+    } catch (err: any) {
+      setError(err?.message || 'Failed to revoke API key.');
+    }
   };
 
   const copySecret = (text: string) => {
@@ -109,6 +125,12 @@ export default function ApiKeysPage() {
         </div>
       </div>
 
+      {error && (
+        <div className="p-3.5 rounded-xl bg-red-50 border border-red-200 text-xs font-mono text-red-700">
+          {error}
+        </div>
+      )}
+
       {/* Keys Table Card */}
       <Card className="bg-white border-border shadow-sm overflow-hidden">
         <CardContent className="p-0">
@@ -124,7 +146,13 @@ export default function ApiKeysPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-border/60">
-                {keys.map((k) => (
+                {keys.length === 0 && !loading ? (
+                  <tr>
+                    <td colSpan={5} className="py-10 text-center text-muted-foreground">
+                      No API keys created for this project yet. Generate a key to start ingesting events.
+                    </td>
+                  </tr>
+                ) : keys.map((k) => (
                   <tr key={k.id} className="hover:bg-secondary/20 transition-colors">
                     <td className="py-3.5 px-4 font-semibold text-zinc-950 font-mono text-sm">
                       {k.name}
@@ -221,11 +249,22 @@ export default function ApiKeysPage() {
 
                 <div>
                   <label className="block text-zinc-800 font-semibold mb-1">SCOPES</label>
-                  <div className="space-y-1.5 pt-1">
+                  <div className="space-y-1.5 pt-1 max-h-56 overflow-y-auto pr-1">
                     {[
-                      { id: 'events:write', label: 'events:write (Ingest events into pipeline)' },
-                      { id: 'events:read', label: 'events:read (Query delivery logs)' },
-                      { id: 'destinations:manage', label: 'destinations:manage (Register & update endpoints)' },
+                      { id: 'events:write', label: 'events:write (Ingest & replay events)' },
+                      { id: 'events:read', label: 'events:read (Query events & deliveries)' },
+                      { id: 'destinations:read', label: 'destinations:read (List & inspect destinations)' },
+                      { id: 'destinations:manage', label: 'destinations:manage (Create, update, test, rotate)' },
+                      { id: 'delivery:read', label: 'delivery:read (Inspect dead-letter queue)' },
+                      { id: 'delivery:replay', label: 'delivery:replay (Single & bulk DLQ replay)' },
+                      { id: 'delivery:manage', label: 'delivery:manage (Dismiss & resolve DLQ items)' },
+                      { id: 'tenants:read', label: 'tenants:read (Inspect customer tenants)' },
+                      { id: 'tenants:manage', label: 'tenants:manage (Manage customer tenants)' },
+                      { id: 'projects:read', label: 'projects:read (Inspect projects)' },
+                      { id: 'projects:manage', label: 'projects:manage (Create & update projects)' },
+                      { id: 'usage:read', label: 'usage:read (Read usage & latency metrics)' },
+                      { id: 'audit_logs:read', label: 'audit_logs:read (Read security audit logs)' },
+                      { id: 'api-keys:manage', label: 'api-keys:manage (List, create & revoke keys)' },
                     ].map((sc) => {
                       const selected = scopes.includes(sc.id);
                       return (
