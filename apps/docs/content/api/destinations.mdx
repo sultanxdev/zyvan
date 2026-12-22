@@ -20,17 +20,20 @@ Register HTTPS webhook targets, configure custom retry backoff policies, rotate 
   <ParamField name="url" type="string" required location="body">
     Target HTTPS URL receiving webhook `POST` requests.
   </ParamField>
-  <ParamField name="description" type="string" location="body">
+  <ParamField name="name" type="string" location="body">
     Human-readable endpoint label.
   </ParamField>
-  <ParamField name="event_types" type="string[]" location="body">
-    Subscribed event patterns (supports wildcards like `order.*`). Defaults to `["*"]`.
+  <ParamField name="eventTypes" type="string[]" location="body">
+    Subscribed event patterns (supports wildcards like `order.*`). Empty array receives all events.
   </ParamField>
-  <ParamField name="rate_limit" type="number" defaultValue="100" location="body">
-    Max requests dispatched per second to this destination.
+  <ParamField name="rateLimit" type="number" defaultValue="20" location="body">
+    Max requests dispatched per second to this destination (`1` – `1000`).
   </ParamField>
-  <ParamField name="retry_policy" type="object" location="body">
-    Optional custom backoff (`max_attempts`, `initial_interval_sec`, `backoff_multiplier`, `max_interval_sec`).
+  <ParamField name="concurrencyLimit" type="number" defaultValue="5" location="body">
+    Max simultaneous in-flight HTTP deliveries (`1` – `100`).
+  </ParamField>
+  <ParamField name="retryPolicy" type="object" location="body">
+    Optional custom backoff (`maxAttempts`, `baseDelay`, `maxDelay`).
   </ParamField>
 </ParamGroup>
 
@@ -39,10 +42,10 @@ curl -X POST https://api.zyvan.dev/v1/destinations \
   -H "Authorization: Bearer zyvan_live_99f2e718b..." \
   -H "Content-Type: application/json" \
   -d '{
+    "name": "Primary Customer Webhook",
     "url": "https://api.customer.com/webhooks",
-    "description": "Primary Customer Webhook",
-    "event_types": ["order.*", "payment.*"],
-    "rate_limit": 150
+    "eventTypes": ["order.*", "payment.*"],
+    "rateLimit": 150
   }'
 ```
 
@@ -50,7 +53,7 @@ curl -X POST https://api.zyvan.dev/v1/destinations \
 
 ## 2. List Destinations
 
-<EndpointBadge method="GET" path="/v1/destinations" auth="Bearer API Key (destinations:manage)" />
+<EndpointBadge method="GET" path="/v1/destinations" auth="Bearer API Key (destinations:read)" />
 
 ```bash
 curl -X GET https://api.zyvan.dev/v1/destinations \

@@ -26,7 +26,8 @@ app.post(
     const rawBody = req.body instanceof Buffer ? req.body.toString('utf8') : String(req.body);
 
     try {
-      const event = webhooks.constructEvent({
+      const eventType = req.get('x-zyvan-event');
+      const payload = webhooks.constructEvent({
         payload: rawBody,
         headers: req.headers,
         secret: process.env.ZYVAN_WEBHOOK_SECRET!,
@@ -34,7 +35,7 @@ app.post(
       });
 
       // Return 200 immediately; enqueue heavy processing asynchronously
-      res.status(200).json({ received: true, type: event.type });
+      res.status(200).json({ received: true, type: eventType, payload });
     } catch (err) {
       if (err instanceof WebhookVerificationError) {
         return res.status(401).json({ error: err.message, code: err.code });

@@ -138,6 +138,8 @@ describe('Documentation Contract & Integrity Suite', () => {
       // Core classes documented in docs
       const documentedIdentifiers = [
         'ZyvanClient',
+        'ApiKeysResource',
+        'SandboxResource',
         'webhooks',
         'WebhookVerificationError',
         'ZyvanError',

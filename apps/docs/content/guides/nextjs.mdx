@@ -20,7 +20,8 @@ export async function POST(request: Request) {
   const rawBody = await request.text();
 
   try {
-    const event = webhooks.constructEvent({
+    const eventType = request.headers.get('x-zyvan-event');
+    const payload = webhooks.constructEvent({
       payload: rawBody,
       headers: request.headers,
       secret: [
@@ -30,12 +31,12 @@ export async function POST(request: Request) {
       toleranceSec: 300,
     });
 
-    switch (event.type) {
+    switch (eventType) {
       case 'order.completed':
-        console.log('Order fulfilled:', event.data);
+        console.log('Order fulfilled:', payload);
         break;
       default:
-        console.log('Unhandled event:', event.type);
+        console.log('Unhandled event:', eventType, payload);
     }
 
     return Response.json({ received: true });
@@ -49,7 +50,7 @@ export async function POST(request: Request) {
 ```
 
 <Callout type="warning" title="Avoid Double-Reading Request Body">
-  Never call `await request.json()` before `await request.text()`. Always verify the raw string first, then inspect `event.data`.
+  Never call `await request.json()` before `await request.text()`. Always verify the raw string first, then inspect `payload` and the `X-Zyvan-Event` header.
 </Callout>
 
 ---

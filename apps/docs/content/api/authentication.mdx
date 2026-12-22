@@ -48,10 +48,18 @@ x-project-id: prj_live_01H8X92M4Q
 
 | Scope | Capability |
 | :--- | :--- |
-| `events:write` | Ingest events via `POST /v1/events`. |
+| `events:write` | Ingest and replay events via `POST /v1/events`. |
 | `events:read` | List events and inspect delivery attempt logs. |
-| `destinations:manage` | Create, pause, resume, rotate secrets, and test endpoints. |
+| `destinations:read` | List and inspect webhook destinations. |
+| `destinations:manage` | Create, update, pause, resume, rotate secrets, and test endpoints. |
 | `delivery:read` | Inspect delivery logs and dead-letter records. |
 | `delivery:replay` | Replay single or bulk dead-letter deliveries. |
 | `delivery:manage` | Dismiss or resolve dead-letter records. |
+| `tenants:read` | List and inspect end-customer tenants. |
+| `tenants:manage` | Create, update, pause, and delete customer tenants. |
+| `projects:read` | List and inspect projects. |
+| `projects:manage` | Create and update projects. |
+| `usage:read` | Read delivery throughput and latency analytics. |
+| `audit_logs:read` | Read organization security audit trail. |
+| `api-keys:manage` | List, create, and revoke project API keys. |
 | `*` | Full administrative access across all project endpoints. |

@@ -14,20 +14,20 @@ Tenants partition customer traffic inside a project with dedicated concurrency s
 
 ## 1. Create Tenant
 
-<EndpointBadge method="POST" path="/v1/tenants" auth="Bearer API Key (organizations:create)" />
+<EndpointBadge method="POST" path="/v1/tenants" auth="Bearer API Key (tenants:manage)" />
 
 <ParamGroup>
-  <ParamField name="external_id" type="string" required location="body">
+  <ParamField name="externalId" type="string" required location="body">
     Your internal customer identifier (e.g. `cust_acme_corp_42`).
   </ParamField>
   <ParamField name="name" type="string" required location="body">
     Customer display name.
   </ParamField>
-  <ParamField name="concurrency_limit" type="number" defaultValue="10" location="body">
-    Maximum simultaneous in-flight HTTP requests for this tenant.
+  <ParamField name="concurrencyLimit" type="number" defaultValue="5" location="body">
+    Maximum simultaneous in-flight HTTP requests for this tenant (`1` – `100`).
   </ParamField>
-  <ParamField name="rate_limit" type="number" defaultValue="100" location="body">
-    Maximum webhook requests dispatched per second.
+  <ParamField name="rateLimit" type="number" defaultValue="100" location="body">
+    Maximum webhook requests dispatched per second (`1` – `10000`).
   </ParamField>
 </ParamGroup>
 
@@ -36,10 +36,10 @@ curl -X POST https://api.zyvan.dev/v1/tenants \
   -H "Authorization: Bearer zyvan_live_99f2e718b..." \
   -H "Content-Type: application/json" \
   -d '{
-    "external_id": "cust_acme_corp_42",
+    "externalId": "cust_acme_corp_42",
     "name": "Acme Corporation",
-    "concurrency_limit": 20,
-    "rate_limit": 200
+    "concurrencyLimit": 20,
+    "rateLimit": 200
   }'
 ```
 
@@ -47,7 +47,7 @@ curl -X POST https://api.zyvan.dev/v1/tenants \
 
 ## 2. List & Inspect Tenants
 
-<EndpointBadge method="GET" path="/v1/tenants" auth="Bearer API Key (organizations:read)" />
+<EndpointBadge method="GET" path="/v1/tenants" auth="Bearer API Key (tenants:read)" />
 
 Retrieve all customer partitions or fetch single-tenant quota details via `GET /v1/tenants/:id`.
 
@@ -55,6 +55,6 @@ Retrieve all customer partitions or fetch single-tenant quota details via `GET /
 
 ## 3. Update or Pause Tenant
 
-<EndpointBadge method="PATCH" path="/v1/tenants/:id" auth="Bearer API Key (organizations:update)" />
+<EndpointBadge method="PATCH" path="/v1/tenants/:id" auth="Bearer API Key (tenants:manage)" />
 
-Update `concurrency_limit`, `rate_limit`, or set `"status": "PAUSED"` to isolate a misbehaving tenant endpoint immediately.
+Update `concurrencyLimit`, `rateLimit`, or set `"status": "paused"` to isolate a misbehaving tenant endpoint immediately.

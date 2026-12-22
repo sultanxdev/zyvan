@@ -61,7 +61,7 @@ const summary = await zyvan.deadLetters.replayBulk(
       destinationId: 'dst_01H8X92M4Q01',
       from: new Date(Date.now() - 3600 * 1000).toISOString(),
     },
-    limit: 250,
+    limit: 100,
   },
   { idempotencyKey: 'bulk_replay_outage_window' }
 );
@@ -76,8 +76,10 @@ console.log('Replayed count:', summary);`
   -H "Idempotency-Key: bulk_replay_outage_window" \\
   -H "Content-Type: application/json" \\
   -d '{
-    "destinationId": "dst_01H8X92M4Q01",
-    "limit": 250
+    "filter": {
+      "destinationId": "dst_01H8X92M4Q01"
+    },
+    "limit": 100
   }'`
     }
   ]}

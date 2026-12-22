@@ -6,7 +6,7 @@ order: 3
 readTime: "4 min"
 ---
 
-When a destination fails persistently (for example, due to an expired certificate, DNS failure, or multi-hour crash) and exhausts `max_attempts`, Zyvan quarantines the delivery in the **Dead-Letter Queue (DLQ)**.
+When a destination fails persistently (for example, due to an expired certificate, DNS failure, or multi-hour crash) and exhausts `retryPolicy.maxAttempts`, Zyvan quarantines the delivery in the **Dead-Letter Queue (DLQ)**.
 
 ---
 
@@ -14,11 +14,11 @@ When a destination fails persistently (for example, due to an expired certificat
 
 ```mermaid
 graph TD
-    A[Delivery PENDING] --> B[Attempts 1..5 Fail]
-    B --> C["DEAD_LETTER<br/>(Forensic Attempt Logs Preserved)"]
+    A[Delivery queued] --> B[Attempts 1..5 Fail]
+    B --> C["dead_letter / open<br/>(Forensic Attempt Logs Preserved)"]
     C --> D["Operator Fixes Downstream Endpoint"]
     D --> E["Atomic Single or Bulk Replay"]
-    E --> F["Attempt 6: 200 OK (DELIVERED)"]
+    E --> F["Replay Delivery: 200 OK (delivered)"]
 ```
 
 ---
@@ -26,9 +26,9 @@ graph TD
 ## Forensic Payload & Audit Guarantees
 
 Every DLQ record retains:
-- `delivery_id`, `event_id`, and `destination_id`
-- `last_status_code` and `failure_reason` (`MAX_ATTEMPTS_EXCEEDED`)
-- Complete chronological `attempts[]` array (`attempt_number`, `status_code`, `latency_ms`, `error_message`, truncated `response_body`)
+- `deliveryId`, `eventId`, and `destinationId`
+- `statusCode` and `reason` (`retries_exhausted`, `terminal_4xx`, `ssrf_blocked`, `timeout`, or `other`)
+- Complete chronological `delivery.attempts[]` array (`attemptNo`, `statusCode`, `latencyMs`, `errorMessage`, `response`)
 
 <Callout type="tip" title="Zero-Overwrite Replay">
   Replaying a dead-letter delivery never deletes historical failed attempts. New replay attempts append cleanly to the delivery's execution timeline.
