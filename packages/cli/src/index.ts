@@ -94,9 +94,18 @@ function printHelp(out: (line: string) => void): void {
       '',
       'Usage:',
       '  zyvan login --api-key <zyvan_live_...> [--base-url http://localhost:4000] [--project <uuid>]',
+      '  zyvan whoami',
       '  zyvan trigger <eventType> [--data <json>] [--tenant <externalId>] [--idempotency-key <key>]',
-      '  zyvan dlq list [--status open|resolved|dismissed]',
+      '  zyvan events list [--status queued|delivering|retrying|delivered|dead_letter] [--limit 20]',
+      '  zyvan events get <eventId>',
+      '  zyvan events replay <eventId>',
+      '  zyvan destinations list',
+      '  zyvan destinations test <destinationId>',
+      '  zyvan dlq list [--status open|replaying|resolved|dismissed]',
+      '  zyvan dlq summary',
       '  zyvan dlq replay <deadLetterId>',
+      '  zyvan dlq dismiss <deadLetterId> [--reason <text>]',
+      '  zyvan dlq resolve <deadLetterId> --note <resolution>',
       '  zyvan listen --forward-to http://localhost:3000/webhooks [--interval-ms 1500]',
       '',
     ].join('\n')
@@ -138,6 +147,141 @@ export async function runCli(argv: string[], deps: CliDeps = {}): Promise<number
     saveCliConfig(nextCfg, configPath);
     out(`Saved Zyvan CLI credentials to ${configPath} (baseUrl=${nextCfg.baseUrl})`);
     return 0;
+  }
+
+  if (command === 'whoami') {
+    const maskedKey = cfg.apiKey
+      ? `${cfg.apiKey.slice(0, 14)}${'•'.repeat(Math.max(0, Math.min(8, cfg.apiKey.length - 14)))}`
+      : null;
+    out(
+      JSON.stringify(
+        {
+          configPath,
+          baseUrl: cfg.baseUrl,
+          projectId: cfg.projectId || null,
+          authenticated: Boolean(cfg.apiKey),
+          apiKey: maskedKey,
+        },
+        null,
+        2
+      )
+    );
+    return 0;
+  }
+
+  if (command === 'events') {
+    const sub = positional[1];
+    if (!cfg.apiKey) {
+      errOut('Error: Not logged in. Run "zyvan login --api-key <key>" first.');
+      return 1;
+    }
+
+    if (sub === 'list') {
+      const qs = new URLSearchParams();
+      if (typeof flags['status'] === 'string') qs.set('status', flags['status']);
+      if (typeof flags['event-type'] === 'string') qs.set('eventType', flags['event-type']);
+      if (typeof flags['limit'] === 'string') qs.set('limit', flags['limit']);
+      const suffix = qs.toString() ? `?${qs.toString()}` : '';
+      const res = await fetchFn(`${cfg.baseUrl}/v1/events${suffix}`, {
+        method: 'GET',
+        headers: buildHeaders(cfg),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        errOut(`Failed (${res.status}): ${JSON.stringify(json)}`);
+        return 1;
+      }
+      out(JSON.stringify(json, null, 2));
+      return 0;
+    }
+
+    if (sub === 'get') {
+      const eventId = positional[2];
+      if (!eventId) {
+        errOut('Error: eventId is required (zyvan events get <eventId>)');
+        return 1;
+      }
+      const res = await fetchFn(`${cfg.baseUrl}/v1/events/${encodeURIComponent(eventId)}`, {
+        method: 'GET',
+        headers: buildHeaders(cfg),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        errOut(`Failed (${res.status}): ${JSON.stringify(json)}`);
+        return 1;
+      }
+      out(JSON.stringify(json, null, 2));
+      return 0;
+    }
+
+    if (sub === 'replay') {
+      const eventId = positional[2];
+      if (!eventId) {
+        errOut('Error: eventId is required (zyvan events replay <eventId>)');
+        return 1;
+      }
+      const idempotencyKey = `cli_evt_replay_${eventId}_${Date.now()}`;
+      const res = await fetchFn(`${cfg.baseUrl}/v1/events/${encodeURIComponent(eventId)}/replay`, {
+        method: 'POST',
+        headers: buildHeaders(cfg, { 'Idempotency-Key': idempotencyKey }),
+        body: JSON.stringify({}),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        errOut(`Failed (${res.status}): ${JSON.stringify(json)}`);
+        return 1;
+      }
+      out(JSON.stringify(json, null, 2));
+      return 0;
+    }
+
+    errOut(`Unknown events subcommand '${sub || ''}'. Use 'events list', 'events get <id>', or 'events replay <id>'.`);
+    return 1;
+  }
+
+  if (command === 'destinations') {
+    const sub = positional[1];
+    if (!cfg.apiKey) {
+      errOut('Error: Not logged in. Run "zyvan login --api-key <key>" first.');
+      return 1;
+    }
+
+    if (sub === 'list') {
+      const res = await fetchFn(`${cfg.baseUrl}/v1/destinations`, {
+        method: 'GET',
+        headers: buildHeaders(cfg),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        errOut(`Failed (${res.status}): ${JSON.stringify(json)}`);
+        return 1;
+      }
+      out(JSON.stringify(json, null, 2));
+      return 0;
+    }
+
+    if (sub === 'test') {
+      const destId = positional[2];
+      if (!destId) {
+        errOut('Error: destinationId is required (zyvan destinations test <destinationId>)');
+        return 1;
+      }
+      const res = await fetchFn(`${cfg.baseUrl}/v1/destinations/${encodeURIComponent(destId)}/test`, {
+        method: 'POST',
+        headers: buildHeaders(cfg),
+        body: JSON.stringify({}),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        errOut(`Failed (${res.status}): ${JSON.stringify(json)}`);
+        return 1;
+      }
+      out(JSON.stringify(json, null, 2));
+      return 0;
+    }
+
+    errOut(`Unknown destinations subcommand '${sub || ''}'. Use 'destinations list' or 'destinations test <id>'.`);
+    return 1;
   }
 
   if (command === 'trigger') {
@@ -229,7 +373,63 @@ export async function runCli(argv: string[], deps: CliDeps = {}): Promise<number
       return 0;
     }
 
-    errOut(`Unknown dlq subcommand '${sub || ''}'. Use 'dlq list' or 'dlq replay <id>'.`);
+    if (sub === 'summary') {
+      const res = await fetchFn(`${cfg.baseUrl}/v1/dead-letters/summary`, {
+        method: 'GET',
+        headers: buildHeaders(cfg),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        errOut(`Failed (${res.status}): ${JSON.stringify(json)}`);
+        return 1;
+      }
+      out(JSON.stringify(json, null, 2));
+      return 0;
+    }
+
+    if (sub === 'dismiss') {
+      const dlqId = positional[2];
+      if (!dlqId) {
+        errOut('Error: deadLetterId is required (zyvan dlq dismiss <id>)');
+        return 1;
+      }
+      const reason = typeof flags['reason'] === 'string' ? flags['reason'] : 'Dismissed via Zyvan CLI';
+      const res = await fetchFn(`${cfg.baseUrl}/v1/dead-letters/${encodeURIComponent(dlqId)}/dismiss`, {
+        method: 'POST',
+        headers: buildHeaders(cfg),
+        body: JSON.stringify({ reason }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        errOut(`Failed (${res.status}): ${JSON.stringify(json)}`);
+        return 1;
+      }
+      out(JSON.stringify(json, null, 2));
+      return 0;
+    }
+
+    if (sub === 'resolve') {
+      const dlqId = positional[2];
+      const note = typeof flags['note'] === 'string' ? flags['note'] : undefined;
+      if (!dlqId || !note) {
+        errOut('Error: deadLetterId and --note are required (zyvan dlq resolve <id> --note "...")');
+        return 1;
+      }
+      const res = await fetchFn(`${cfg.baseUrl}/v1/dead-letters/${encodeURIComponent(dlqId)}/resolve`, {
+        method: 'POST',
+        headers: buildHeaders(cfg),
+        body: JSON.stringify({ resolution: note }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        errOut(`Failed (${res.status}): ${JSON.stringify(json)}`);
+        return 1;
+      }
+      out(JSON.stringify(json, null, 2));
+      return 0;
+    }
+
+    errOut(`Unknown dlq subcommand '${sub || ''}'. Use 'dlq list', 'dlq summary', 'dlq replay <id>', 'dlq dismiss <id>', or 'dlq resolve <id> --note <text>'.`);
     return 1;
   }
 

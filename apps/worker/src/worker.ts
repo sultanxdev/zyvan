@@ -29,7 +29,7 @@ import { processDelivery } from './services/delivery-service';
 import type { DeliveryJob } from './services/delivery-service';
 
 // Load .env from project root
-dotenv.config({ path: path.resolve(__dirname, '../../../../.env') });
+dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
 
 const logger = pino({
   level: process.env.LOG_LEVEL || 'info',

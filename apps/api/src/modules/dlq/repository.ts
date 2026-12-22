@@ -494,6 +494,7 @@ export async function claimAndCreateReplayTransaction(params: {
 export async function findOpenDeadLettersForBulkReplay(
   organizationId: string,
   filter: {
+    projectId?: string;
     destinationId?: string;
     reason?: DeadLetterReason;
     eventType?: string;

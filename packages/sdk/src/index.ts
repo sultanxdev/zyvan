@@ -27,12 +27,14 @@ export type {
 export {
   Resource,
   ProjectsResource,
+  ApiKeysResource,
   TenantsResource,
   EventsResource,
   DestinationsResource,
   DeliveriesResource,
   DeadLettersResource,
   UsageResource,
+  SandboxResource,
 } from './resources';
 
 // Errors
@@ -73,6 +75,11 @@ export type {
 export type {
   PaginationCursor,
   Project,
+  CreateProjectInput,
+  UpdateProjectInput,
+  ApiKey,
+  CreateApiKeyInput,
+  CreatedApiKey,
   SendEventInput,
   SendEventOptions,
   IngestResponse,
@@ -82,6 +89,8 @@ export type {
   EventDeliverySummary,
   EventDetail,
   PaginatedEventsResponse,
+  ReplayEventInput,
+  ReplayEventResponse,
   RetryPolicy,
   CreateDestinationInput,
   UpdateDestinationInput,
@@ -116,4 +125,8 @@ export type {
   ResolveDLQInput,
   ResolveBulkDLQInput,
   BulkMutationResponse,
+  SandboxRequestRecord,
+  SandboxInbox,
+  CreateSandboxInboxInput,
+  UpdateSandboxInboxInput,
 } from './resources';

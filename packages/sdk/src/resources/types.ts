@@ -15,9 +15,45 @@ export interface Project {
   organizationId: string;
   name: string;
   slug?: string;
+  plan?: string;
   status: string;
   createdAt: string | Date;
   updatedAt?: string | Date;
+}
+
+export interface CreateProjectInput {
+  name: string;
+  plan?: string;
+}
+
+export interface UpdateProjectInput {
+  name?: string;
+  status?: 'active' | 'disabled';
+}
+
+// ─── API Keys ────────────────────────────────────────────────
+
+export interface ApiKey {
+  id: string;
+  organizationId: string;
+  projectId: string;
+  name: string;
+  keyPrefix: string;
+  scopes: string[];
+  expiresAt?: string | Date | null;
+  revokedAt?: string | Date | null;
+  lastUsedAt?: string | Date | null;
+  createdAt: string | Date;
+}
+
+export interface CreateApiKeyInput {
+  name: string;
+  scopes: string[];
+  expiresAt?: string;
+}
+
+export interface CreatedApiKey extends ApiKey {
+  rawKey: string;
 }
 
 // ─── Events ──────────────────────────────────────────────────
@@ -118,6 +154,17 @@ export interface EventDetail {
 export interface PaginatedEventsResponse {
   data: EventSummary[];
   pagination: PaginationCursor;
+}
+
+export interface ReplayEventInput {
+  destinationId?: string;
+}
+
+export interface ReplayEventResponse {
+  event_id?: string;
+  replay_count?: number;
+  deliveries?: Array<{ id: string; destinationId: string; status: string }>;
+  [key: string]: unknown;
 }
 
 // ─── Destinations ────────────────────────────────────────────
@@ -432,6 +479,7 @@ export interface ReplayBulkFilter {
 
 export interface ReplayBulkInput {
   filter?: ReplayBulkFilter;
+  ids?: string[];
   limit?: number;
 }
 
@@ -482,3 +530,44 @@ export interface BulkMutationResponse {
   ids: string[];
   status: string;
 }
+
+// ─── Sandbox Inboxes ─────────────────────────────────────────
+
+export interface SandboxRequestRecord {
+  id: string;
+  method: string;
+  path: string;
+  headers: Record<string, string>;
+  body: string;
+  query?: Record<string, string>;
+  signatureHeader?: string | null;
+  timestampHeader?: string | null;
+  signatureVerified: boolean | null;
+  respondedStatus: number;
+  receivedAt: string | Date;
+}
+
+export interface SandboxInbox {
+  id: string;
+  token: string;
+  name: string;
+  receiverUrl: string;
+  responseStatus: number;
+  responseDelayMs: number;
+  responseBody: string;
+  signingSecret?: string | null;
+  expiresAt: string | Date;
+  createdAt?: string | Date;
+  requests?: SandboxRequestRecord[];
+}
+
+export interface CreateSandboxInboxInput {
+  name?: string;
+  responseStatus?: number;
+  responseDelayMs?: number;
+  responseBody?: string;
+  signingSecret?: string;
+  ttlHours?: number;
+}
+
+export type UpdateSandboxInboxInput = Partial<CreateSandboxInboxInput>;

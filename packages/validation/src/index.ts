@@ -103,6 +103,8 @@ export const API_KEY_SCOPES = [
   'projects:manage',
   'usage:read',
   'delivery:read',
+  'delivery:replay',
+  'delivery:manage',
   'deliveries:read',
   'deliveries:manage',
   'audit_logs:read',
@@ -228,15 +230,38 @@ export const ReplayBulkFilterSchema = DLQMutationFilterSchema;
 export type ReplayBulkFilterInput = z.infer<typeof ReplayBulkFilterSchema>;
 export type DLQMutationFilterInput = z.infer<typeof DLQMutationFilterSchema>;
 
-export const ReplayBulkSchema = z.object({
-  filter: ReplayBulkFilterSchema.optional().default({}),
-  limit: z
-    .number()
-    .int()
-    .positive()
-    .optional()
-    .default(100),
-});
+export const ReplayBulkSchema = z
+  .object({
+    filter: ReplayBulkFilterSchema.optional(),
+    ids: z
+      .array(z.string().uuid())
+      .min(1)
+      .max(100)
+      .optional()
+      .transform((ids) => (ids ? Array.from(new Set(ids)) : undefined)),
+    limit: z
+      .number()
+      .int()
+      .positive()
+      .max(100)
+      .optional()
+      .default(100),
+  })
+  .superRefine((data, ctx) => {
+    const hasIds = Array.isArray(data.ids) && data.ids.length > 0;
+    const hasFilter =
+      data.filter !== undefined &&
+      typeof data.filter === 'object' &&
+      data.filter !== null &&
+      Object.values(data.filter).some((v) => v !== undefined && v !== null && v !== '');
+    if (hasIds && hasFilter) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: 'Cannot provide both "ids" and "filter". Provide only one targeting mode',
+        path: ['filter'],
+      });
+    }
+  });
 
 export type ReplayBulkInput = z.infer<typeof ReplayBulkSchema>;
 

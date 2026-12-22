@@ -77,11 +77,23 @@ export function authorize(...requiredScopes: string[]) {
         return;
       }
 
+      const normalizeScope = (scope: string): string => {
+        const [res, act = 'read'] = scope.split(':');
+        if (res === 'api_keys') return `api-keys:${act}`;
+        if (res === 'deliveries') return `delivery:${act}`;
+        if (res === 'dlq') return `delivery:${act}`;
+        return `${res}:${act}`;
+      };
+
+      const normalizedKeyScopes = keyScopes.map(normalizeScope);
+
       const missingScopes = requiredScopes.filter((reqScope) => {
         if (keyScopes.includes(reqScope)) return false;
-        const [res, act] = reqScope.split(':');
-        if (keyScopes.includes(`${res}:*`)) return false;
-        if (act === 'read' && keyScopes.includes(`${res}:manage`)) return false;
+        const normReq = normalizeScope(reqScope);
+        if (normalizedKeyScopes.includes(normReq)) return false;
+        const [res, act] = normReq.split(':');
+        if (normalizedKeyScopes.includes(`${res}:*`)) return false;
+        if (act === 'read' && normalizedKeyScopes.includes(`${res}:manage`)) return false;
         return true;
       });
 

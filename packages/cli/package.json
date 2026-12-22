@@ -1,12 +1,33 @@
 {
   "name": "@zyvan/cli",
   "version": "0.1.0",
-  "private": true,
   "description": "Official Zyvan developer CLI for event dispatching, DLQ recovery, and local webhook forwarding",
-  "main": "dist/index.js",
-  "types": "dist/index.d.ts",
+  "license": "MIT",
+  "homepage": "https://zyvan.dev",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sultanxdev/zyvan.git",
+    "directory": "packages/cli"
+  },
+  "keywords": [
+    "zyvan",
+    "cli",
+    "webhooks",
+    "dlq",
+    "webhook-tunnel",
+    "developer-tools"
+  ],
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
   "bin": {
     "zyvan": "./dist/bin.js"
+  },
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "publishConfig": {
+    "access": "public"
   },
   "scripts": {
     "build": "tsc",
@@ -17,5 +38,8 @@
     "@types/node": "^22.0.0",
     "typescript": "^5.7.0",
     "vitest": "^3.1.0"
+  },
+  "engines": {
+    "node": ">=18.0.0"
   }
 }

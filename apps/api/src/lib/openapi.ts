@@ -18,6 +18,7 @@ export function getOpenApiSpec(serverUrl = 'http://localhost:4000') {
     tags: [
       { name: 'System', description: 'Health, readiness, and API discovery' },
       { name: 'Projects', description: 'Environment boundaries inside an organization' },
+      { name: 'API Keys', description: 'Scoped machine-to-machine Bearer API keys' },
       { name: 'Tenants', description: 'Project-scoped end-customer tenants with isolated limits' },
       { name: 'Destinations', description: 'HTTPS webhook consumer endpoints & signing secrets' },
       { name: 'Events', description: 'Idempotent webhook event ingestion & timelines' },
@@ -144,6 +145,40 @@ export function getOpenApiSpec(serverUrl = 'http://localhost:4000') {
           tags: ['Projects'],
           summary: 'Create a project',
           responses: { '201': { description: 'Created project' } },
+        },
+      },
+      '/v1/projects/{id}': {
+        get: {
+          tags: ['Projects'],
+          summary: 'Get project by ID',
+          parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+          responses: { '200': { description: 'Project record' } },
+        },
+        patch: {
+          tags: ['Projects'],
+          summary: 'Update project name or status',
+          parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+          responses: { '200': { description: 'Updated project' } },
+        },
+      },
+      '/v1/api-keys': {
+        get: {
+          tags: ['API Keys'],
+          summary: 'List project API keys (prefix only; secrets are never returned)',
+          responses: { '200': { description: 'Array of API keys' } },
+        },
+        post: {
+          tags: ['API Keys'],
+          summary: 'Create a scoped API key (rawKey returned once)',
+          responses: { '201': { description: 'Created API key with one-time rawKey' } },
+        },
+      },
+      '/v1/api-keys/{id}': {
+        delete: {
+          tags: ['API Keys'],
+          summary: 'Revoke an API key immediately',
+          parameters: [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }],
+          responses: { '200': { description: 'Revoked' } },
         },
       },
       '/v1/tenants': {
@@ -301,6 +336,30 @@ export function getOpenApiSpec(serverUrl = 'http://localhost:4000') {
           responses: { '202': { description: 'Replay created' } },
         },
       },
+      '/v1/dead-letters/replay-bulk': {
+        post: {
+          tags: ['Dead Letters'],
+          summary: 'Bulk replay open dead letters by ids or filter (max 100, requires Idempotency-Key)',
+          parameters: [
+            { name: 'Idempotency-Key', in: 'header', required: true, schema: { type: 'string' } },
+          ],
+          responses: { '202': { description: 'Replay batch accepted' } },
+        },
+      },
+      '/v1/dead-letters/dismiss-bulk': {
+        post: {
+          tags: ['Dead Letters'],
+          summary: 'Bulk dismiss open dead letters by ids or filter (max 100)',
+          responses: { '200': { description: 'Dismissal summary' } },
+        },
+      },
+      '/v1/dead-letters/resolve-bulk': {
+        post: {
+          tags: ['Dead Letters'],
+          summary: 'Bulk resolve open dead letters by ids or filter (max 100)',
+          responses: { '200': { description: 'Resolution summary' } },
+        },
+      },
       '/v1/dead-letters/{id}/dismiss': {
         post: {
           tags: ['Dead Letters'],
@@ -357,6 +416,22 @@ export function getOpenApiSpec(serverUrl = 'http://localhost:4000') {
           security: [],
           parameters: [{ name: 'token', in: 'path', required: true, schema: { type: 'string' } }],
           responses: { '200': { description: 'Inbox config and received HTTP requests' } },
+        },
+        patch: {
+          tags: ['Sandbox'],
+          summary: 'Update sandbox inbox simulated HTTP status, delay, or body',
+          security: [],
+          parameters: [{ name: 'token', in: 'path', required: true, schema: { type: 'string' } }],
+          responses: { '200': { description: 'Updated inbox config' } },
+        },
+      },
+      '/v1/sandbox/inboxes/{token}/requests': {
+        delete: {
+          tags: ['Sandbox'],
+          summary: 'Clear captured requests in a sandbox inbox',
+          security: [],
+          parameters: [{ name: 'token', in: 'path', required: true, schema: { type: 'string' } }],
+          responses: { '200': { description: 'Requests cleared' } },
         },
       },
     },

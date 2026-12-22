@@ -11,6 +11,8 @@ import type {
   EventFilterInput,
   PaginatedEventsResponse,
   EventDetail,
+  ReplayEventInput,
+  ReplayEventResponse,
 } from './types';
 
 function generateIdempotencyKey(): string {
@@ -109,5 +111,31 @@ export class EventsResource extends Resource {
 
     const res = await this.httpGet<{ data: EventDetail }>(`/v1/events/${encodeURIComponent(id.trim())}`);
     return res.data;
+  }
+
+  /**
+   * Replay delivery for an existing event to all original destinations or a single destinationId.
+   *
+   * @param id The event ID to replay
+   * @param input Optional destinationId filter
+   * @param options Optional idempotencyKey header
+   */
+  public async replay(
+    id: string,
+    input?: ReplayEventInput,
+    options?: SendEventOptions
+  ): Promise<ReplayEventResponse> {
+    if (!id || typeof id !== 'string' || id.trim() === '') {
+      throw new Error('Event ID is required and must be a non-empty string');
+    }
+
+    const idempotencyKey = options?.idempotencyKey?.trim();
+    return this.httpPost<ReplayEventResponse>(
+      `/v1/events/${encodeURIComponent(id.trim())}/replay`,
+      input ?? {},
+      idempotencyKey
+        ? { idempotencyKey, retrySafety: 'idempotent' }
+        : undefined
+    );
   }
 }

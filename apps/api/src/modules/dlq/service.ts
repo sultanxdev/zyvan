@@ -271,21 +271,25 @@ export async function replayBulk(
     };
   }
 
-  // 2. Find candidate open dead letters matching filters (capped at limit or 100)
+  // 2. Find candidate open dead letters by explicit IDs or matching filters (capped at limit or 100)
   const limit = Math.min(Math.max(input.limit ?? 100, 1), 100);
-  const candidates = await dlqRepo.findOpenDeadLettersForBulkReplay(
-    organizationId,
-    {
-      destinationId: input.filter?.destinationId,
-      reason: input.filter?.reason as any,
-      eventType: input.filter?.eventType,
-      from: input.filter?.from,
-      to: input.filter?.to,
-    },
-    limit
-  );
-
-  const candidateIds = candidates.map((c) => c.id);
+  const candidateIds =
+    Array.isArray(input.ids) && input.ids.length > 0
+      ? input.ids.slice(0, limit)
+      : (
+          await dlqRepo.findOpenDeadLettersForBulkReplay(
+            organizationId,
+            {
+              projectId: input.filter?.projectId,
+              destinationId: input.filter?.destinationId,
+              reason: input.filter?.reason as any,
+              eventType: input.filter?.eventType,
+              from: input.filter?.from,
+              to: input.filter?.to,
+            },
+            limit
+          )
+        ).map((c) => c.id);
 
   // 3. Atomically create ReplayBatch + Replays + Deliveries + Outbox in one transaction
   let result: Awaited<ReturnType<typeof dlqRepo.createBulkReplayTransaction>>;
