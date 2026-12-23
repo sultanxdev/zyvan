@@ -243,7 +243,6 @@ export const ReplayBulkSchema = z
       .number()
       .int()
       .positive()
-      .max(100)
       .optional()
       .default(100),
   })
